@@ -31,7 +31,14 @@ src/main/java/net/swordie/ms/loaders/MobData.java
 src/main/java/net/swordie/ms/loaders/StringData.java
 src/main/java/net/swordie/ms/client/character/items/BodyPart.java
 src/main/java/net/swordie/ms/client/character/items/ScrollUpgradeInfo.java
-src/main/java/net/swordie/ms/client/character/items/Item.java
+src/main/kotlin/net/swordie/ms/client/character/items/Item.kt
+src/main/kotlin/net/swordie/ms/client/character/CharacterMutation.kt
+src/main/java/net/swordie/ms/client/trunk/Trunk.java
+src/main/kotlin/net/swordie/ms/connection/db/IdAssigner.kt
+src/main/kotlin/net/swordie/ms/connection/db/TrackedObject.kt
+src/main/kotlin/net/swordie/ms/connection/db/Saveable.kt
+src/main/kotlin/net/swordie/ms/connection/db/UnitOfWork.kt
+src/main/kotlin/net/swordie/ms/connection/db/DatabaseException.kt
 src/main/java/net/swordie/ms/client/character/items/Equip.java
 src/main/java/net/swordie/ms/loaders/ItemData.java
 src/main/java/net/swordie/ms/loaders/containerclasses/ItemInfo.java
@@ -179,7 +186,7 @@ dev/stubs/JpaStubs.kt
 "
 export JAVA_DEPS
 # Deeper helpers that need OutPacket/Field from the Java-only side; their diagnostics are pre-existing, not this port's.
-KNOWN_NOISE="ms/connection/OutPacket.kt ms/connection/InPacket.kt ms/connection/netty/ ms/Server.kt ms/eventlist/ ms/util/Util.kt ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt"
+KNOWN_NOISE="ms/connection/OutPacket.kt ms/connection/InPacket.kt ms/connection/netty/ ms/Server.kt ms/eventlist/ ms/util/Util.kt ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt ms/connection/db/IdAssigner.kt"
 export KNOWN_NOISE
 
 exec sh dev/verify-compile.sh \
@@ -260,7 +267,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/keys/Keymapping.kt:net/swordie/ms/connection/db/TrackedObject.kt:net/swordie/ms/connection/db/Saveable.kt:net/swordie/ms/connection/db/UnitOfWork.kt:net/swordie/orm/connection/HikariCPDataSource.kt:net/swordie/orm/migration/DatabaseSetup.kt:net/swordie/ms/EnvOverrides.kt:net/swordie/ms/ServerConstants.kt" \
     "net/swordie/ms/life/android/AndroidEmote.kt:net/swordie/ms/enums/AndroidEmoteType.kt" \
     "net/swordie/ms/loaders/containerclasses/achievement/AchievementInfo.kt" \
-    "net/swordie/ms/client/character/items/MemorialFlameInfo.kt:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/java/net/swordie/ms/client/character/items/Item.java:net/swordie/ms/connection/Encodable.kt" \
+    "net/swordie/ms/client/character/items/MemorialFlameInfo.kt:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/kotlin/net/swordie/ms/client/character/items/Item.kt:net/swordie/ms/connection/Encodable.kt" \
     "net/swordie/ms/client/character/BurnType.kt:net/swordie/ms/constants/ServerFeatures.kt" \
     "net/swordie/ms/world/field/bosses/gollux/FallingCatcher.kt:net/swordie/ms/util/Position.kt" \
     "net/swordie/ms/world/HeroicEconomy.kt:net/swordie/ms/world/WorldType.kt" \
@@ -280,7 +287,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/EventGifts.kt:net/swordie/ms/enums/FirstEnterRewardType.kt:src/main/java/net/swordie/ms/client/character/FirstEnterReward.java:src/main/java/net/swordie/ms/client/character/Char.java" \
     "net/swordie/ms/client/character/skills/atom/forceatom/GuideForceAtomInfo.kt:net/swordie/ms/client/character/skills/atom/forceatom/ForceAtomCollisionInfo.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
     "net/swordie/ms/connection/packet/ActorNote.kt:net/swordie/ms/connection/packet/ActorOwner.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt:src/main/java/net/swordie/ms/client/character/Char.java" \
-    "net/swordie/ms/client/character/items/UnicubeRoll.kt:net/swordie/ms/client/character/items/VioletCubeChoice.kt:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/java/net/swordie/ms/client/character/items/Item.java:net/swordie/ms/connection/Encodable.kt" \
+    "net/swordie/ms/client/character/items/UnicubeRoll.kt:net/swordie/ms/client/character/items/VioletCubeChoice.kt:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/kotlin/net/swordie/ms/client/character/items/Item.kt:net/swordie/ms/connection/Encodable.kt" \
     "net/swordie/ms/world/mesomarket/MesoMarketType.kt:net/swordie/ms/loaders/containerclasses/achievement/AchievementMission.kt:net/swordie/ms/client/character/achievement/AchievementType.kt" \
     "net/swordie/ms/client/character/commerce/voyage/VoyageFieldInfo.kt:net/swordie/ms/client/character/commerce/voyage/voyagefield/VoyageFieldType.kt:net/swordie/ms/life/mob/MobAppearType.kt:net/swordie/ms/client/friend/FriendFlag.kt" \
     "net/swordie/ms/connection/packet/BountyHuntPacket.kt:net/swordie/ms/connection/packet/ItemRentalPacket.kt:net/swordie/ms/connection/packet/LuxeSaunaPacket.kt:net/swordie/ms/connection/packet/GuardCastlePacket.kt:net/swordie/ms/connection/packet/NewPyramidPool.kt:net/swordie/ms/handlers/header/OutHeader.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt" \
@@ -315,7 +322,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/scripts/ScriptInfo.kt:net/swordie/ms/scripts/ScriptType.kt:net/swordie/ms/enums/InGameDirectionAsk.kt:src/main/java/net/swordie/ms/life/mob/Mob.java" \
     "net/swordie/orm/strategies:net/swordie/orm/exception" \
     "net/swordie/ms/client/character/skills/info/MobAttackInfo.kt:src/main/java/net/swordie/ms/life/mob/Mob.java:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
-    "net/swordie/ms/world/HeroicRules.kt:net/swordie/ms/world/WorldType.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/java/net/swordie/ms/client/character/items/Item.java:src/main/kotlin/net/swordie/ms/loaders/DataTable.kt:src/main/java/net/swordie/ms/loaders/ItemData.java:src/main/java/net/swordie/ms/loaders/containerclasses/EquipItemInfo.java:net/swordie/ms/enums/InvType.kt" \
+    "net/swordie/ms/world/HeroicRules.kt:net/swordie/ms/world/WorldType.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/kotlin/net/swordie/ms/client/character/items/Item.kt:src/main/kotlin/net/swordie/ms/loaders/DataTable.kt:src/main/java/net/swordie/ms/loaders/ItemData.java:src/main/java/net/swordie/ms/loaders/containerclasses/EquipItemInfo.java:net/swordie/ms/enums/InvType.kt" \
     "net/swordie/ms/util/container" \
     "net/swordie/ms/world/registry/WorldRegistryImport.kt:net/swordie/ms/world/registry/WorldRegistryStore.kt:net/swordie/ms/world/registry/WorldRecord.kt:net/swordie/ms/world/settings/WorldInventory.kt:net/swordie/ms/world/WorldConfig.kt:net/swordie/ms/world/WorldType.kt"
 

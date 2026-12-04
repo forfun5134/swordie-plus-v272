@@ -115,7 +115,7 @@ object CharacterMutation {
      */
     @JvmStatic
     fun guards(item: Item?): Boolean {
-        val inventory: Inventory? = item?.inventory
+        val inventory: Inventory? = item?.getInventory()
         if (inventory != null && inventory.chr != null) {
             return guards(inventory.chr)
         }

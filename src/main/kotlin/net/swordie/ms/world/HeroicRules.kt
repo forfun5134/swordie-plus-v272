@@ -19,9 +19,10 @@ object HeroicRules {
     }
 
     private fun equipment(item: Item): Boolean {
-        return item is Equip || item.itemId / 1_000_000 == 1
-                || item.invType == InvType.EQUIP || item.invType == InvType.EQUIPPED
-                || item.invType == InvType.DEC
+        val invType = item.getInvType()
+        return item is Equip || item.getItemId() / 1_000_000 == 1
+                || invType == InvType.EQUIP || invType == InvType.EQUIPPED
+                || invType == InvType.DEC
     }
 
     @JvmStatic
@@ -35,8 +36,8 @@ object HeroicRules {
         if (type != WorldType.Reboot) return true
         if (item == null) return false
         if (!equipment(item)) return item.isCash()
-        val info = ItemData.getEquipInfoById(item.itemId)
-        return info != null && info.isCash && item.invType == InvType.DEC
+        val info = ItemData.getEquipInfoById(item.getItemId())
+        return info != null && info.isCash && item.getInvType() == InvType.DEC
     }
 
     @JvmStatic

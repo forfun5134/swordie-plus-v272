@@ -36,7 +36,7 @@ src/main/kotlin/net/swordie/ms/connection/api/ApiOutHeader.kt
 src/main/kotlin/net/swordie/ms/loaders/DataTable.kt
 src/main/kotlin/net/swordie/ms/client/partyquests/towerofoz/OzPillType.kt
 src/main/java/net/swordie/ms/client/character/items/Equip.java
-src/main/java/net/swordie/ms/client/character/items/Item.java
+src/main/kotlin/net/swordie/ms/client/character/items/Item.kt
 src/main/java/net/swordie/ms/client/character/Char.java
 src/main/kotlin/net/swordie/ms/connection/netty/PacketMetrics.kt
 src/main/kotlin/net/swordie/webapi/routes/BaseResource.kt
@@ -58,7 +58,7 @@ export JAVA_DEPS
 # The packet and geometry helpers bring their own pre-existing gaps (OutPacket's netty side, FileTime's clock,
 # Util's callers, and Util itself for its own netty/Life gaps); they are not part of this port, and the list
 # matches dev/verify-constants.sh's.
-KNOWN_NOISE="${KNOWN_NOISE:-ms/connection/OutPacket.kt ms/connection/Packet.kt ms/connection/InPacket.kt ms/connection/netty/ ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt ms/enums/BaseStat.kt ms/util/Util.kt ms/Server.kt ms/eventlist/}"
+KNOWN_NOISE="${KNOWN_NOISE:-ms/connection/OutPacket.kt ms/connection/Packet.kt ms/connection/InPacket.kt ms/connection/netty/ ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt ms/enums/BaseStat.kt ms/util/Util.kt ms/Server.kt ms/eventlist/ ms/connection/db/IdAssigner.kt}"
 export KNOWN_NOISE
 
 # AccountType is already Kotlin and tiny; it travels with the dto package.
@@ -147,7 +147,7 @@ exec sh dev/verify-compile.sh \
     net/swordie/ms/util/container/Tuple.kt \
     net/swordie/ms/connection/crypto \
     net/swordie/ms/client/character/hexa \
-    net/swordie/ms/client/character/items \
+    "net/swordie/ms/client/character/items/Item.kt:src/main/kotlin/net/swordie/ms/client/character/items/PowerCrystal.kt:src/main/java/net/swordie/ms/client/trunk/Trunk.java:net/swordie/ms/connection/db/TrackedObject.kt:net/swordie/ms/connection/db/Saveable.kt:net/swordie/ms/connection/db/UnitOfWork.kt:net/swordie/ms/connection/db/DatabaseException.kt:net/swordie/ms/connection/Encodable.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/netty/OutShapeLog.kt:src/main/java/net/swordie/ms/connection/packet/WvsContext.java:net/swordie/ms/enums/InvType.kt:net/swordie/ms/enums/InventoryOperation.kt:net/swordie/ms/handlers/header/OutHeader.kt:src/main/java/net/swordie/ms/loaders/ItemData.java:src/main/java/net/swordie/ms/loaders/containerclasses/ItemInfo.java:net/swordie/ms/util/FileTime.kt:net/swordie/ms/world/HeroicRules.kt:net/swordie/ms/world/WorldType.kt:net/swordie/ms/connection/db/IdAssigner.kt:src/main/java/net/swordie/ms/loaders/containerclasses/EquipItemInfo.java:net/swordie/ms/loaders/DataTable.kt:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/java/net/swordie/ms/client/character/Char.java" \
     "net/swordie/ms/enums/ItemGrade.kt" \
     "net/swordie/ms/enums/FlameStat.kt" \
     "net/swordie/ms/enums/BaseStat.kt" \
@@ -173,7 +173,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/life/movement/Movement.kt:net/swordie/ms/life/movement/MovementBase.kt:net/swordie/ms/life/movement/MovementNormal.kt:net/swordie/ms/life/movement/MovementJump.kt:net/swordie/ms/life/movement/MovementTeleport.kt:net/swordie/ms/life/movement/MovementStatChange.kt:net/swordie/ms/life/movement/MovementStartFallDown.kt:net/swordie/ms/life/movement/MovementFlyingBlock.kt:net/swordie/ms/life/movement/MovementOffsetX.kt:net/swordie/ms/life/movement/MovementAngle.kt:net/swordie/ms/life/movement/MovementNew1.kt:net/swordie/ms/life/movement/MovementAction.kt:net/swordie/ms/life/movement/MovementInfo.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/life/Life.java:net/swordie/ms/util/Position.kt:net/swordie/ms/connection/InPacket.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Encodable.kt" \
     "net/swordie/ms/client/character/skills/shootobject/ShootObject.kt:net/swordie/ms/client/character/skills/shootobject/ShootObjectSkillInfo.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/life/Summon.java:net/swordie/ms/util/Position.kt:net/swordie/ms/connection/InPacket.kt:net/swordie/ms/connection/OutPacket.kt" \
     "net/swordie/ms/client/character/skills/info/AttackInfo.kt:net/swordie/ms/client/character/skills/info/MobAttackInfo.kt:net/swordie/ms/client/character/skills/info/SkillUseInfo.kt:src/main/java/net/swordie/ms/handlers/header/InHeader.java:net/swordie/ms/handlers/header/OutHeader.kt:src/main/java/net/swordie/ms/life/Familiar.java:src/main/java/net/swordie/ms/life/Summon.java:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
-    "net/swordie/ms/client/character/CharacterMutation.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/client/Account.java:src/main/java/net/swordie/ms/client/character/items/Inventory.java:src/main/java/net/swordie/ms/client/character/items/Item.java:src/main/java/net/swordie/ms/world/World.java:net/swordie/ms/Server.kt" \
+    "net/swordie/ms/client/character/CharacterMutation.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/client/Account.java:src/main/java/net/swordie/ms/client/character/items/Inventory.java:src/main/kotlin/net/swordie/ms/client/character/items/Item.kt:src/main/java/net/swordie/ms/world/World.java:net/swordie/ms/Server.kt" \
     "net/swordie/ms/life/pet/Pet.kt:src/main/java/net/swordie/ms/life/Life.java:src/main/java/net/swordie/ms/client/character/items/PetItem.java:src/main/java/net/swordie/ms/world/field/VanishPetFields.java:src/main/java/net/swordie/ms/connection/packet/UserLocal.java:src/main/java/net/swordie/ms/loaders/ItemData.java:src/main/java/net/swordie/ms/loaders/containerclasses/PetInfo.java:net/swordie/ms/enums/EnterType.kt:net/swordie/ms/util/Position.kt" \
     "net/swordie/ms/life/Dragon.kt:src/main/java/net/swordie/ms/life/Life.java:src/main/java/net/swordie/ms/connection/packet/DragonPool.java:net/swordie/ms/enums/EnterType.kt:net/swordie/ms/util/Position.kt" \
     "net/swordie/ms/client/party/PartyMember.kt:net/swordie/ms/client/party/TownPortal.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/client/User.java" \
@@ -182,7 +182,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/skills/debuff/DebuffUtil.kt:net/swordie/ms/client/character/skills/debuff/DebuffInfo.kt:src/main/java/net/swordie/ms/client/character/Char.java:net/swordie/ms/client/character/skills/Option.kt:src/main/java/net/swordie/ms/life/mob/Mob.java:net/swordie/ms/life/mob/MobStat.kt:src/main/java/net/swordie/ms/life/mob/MobTemporaryStat.java:src/main/java/net/swordie/ms/world/field/Field.java:net/swordie/ms/util/Util.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
     "net/swordie/ms/client/character/info/HitInfo.kt:src/main/java/net/swordie/ms/life/Life.java:src/main/java/net/swordie/ms/life/mob/Mob.java:src/main/java/net/swordie/ms/life/mob/skill/MobSkill.java:src/main/java/net/swordie/ms/loaders/containerclasses/MobInfo.java:src/main/java/net/swordie/ms/loaders/SkillData.java:src/main/java/net/swordie/ms/world/field/Field.java:net/swordie/ms/util/Position.kt" \
     "net/swordie/ms/client/character/skills/ExtraSkillInfo.kt:src/main/java/net/swordie/ms/client/character/Char.java:net/swordie/ms/util/Position.kt" \
-    "net/swordie/ms/world/auction/cash/AuctionLabelType.kt:net/swordie/ms/world/auction/AuctionEnum.kt:src/main/java/net/swordie/ms/client/character/items/Item.java" \
+    "net/swordie/ms/world/auction/cash/AuctionLabelType.kt:net/swordie/ms/world/auction/AuctionEnum.kt:src/main/kotlin/net/swordie/ms/client/character/items/Item.kt" \
     "net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/SecondAtomChaseUser.kt:src/main/java/net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/ISecondAtomState.java:src/main/java/net/swordie/ms/client/character/skills/atom/secondatom/SecondAtom.java:net/swordie/ms/connection/InPacket.kt:net/swordie/ms/connection/OutPacket.kt" \
     "net/swordie/ms/connection/packet/SkillPetPacket.kt:src/main/java/net/swordie/ms/life/Haku.java:src/main/java/net/swordie/ms/life/Life.java:net/swordie/ms/handlers/header/OutHeader.kt:net/swordie/ms/connection/OutPacket.kt" \
     "net/swordie/ms/client/character/PendantSlotModule.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/client/character/quest/QuestManager.java:src/main/java/net/swordie/ms/client/character/quest/Quest.java:src/main/java/net/swordie/ms/connection/packet/WvsContext.java:src/main/java/net/swordie/ms/connection/packet/model/MessagePacket.java:net/swordie/ms/util/FileTime.kt:net/swordie/ms/connection/OutPacket.kt" \

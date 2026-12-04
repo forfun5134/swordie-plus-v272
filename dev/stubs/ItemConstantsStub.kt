@@ -16,4 +16,24 @@ object ItemConstants {
     fun isFriendshipRing(itemID: Int): Boolean = false
 
     fun isCoupleRing(itemID: Int): Boolean = false
+
+    fun isBagItem(itemId: Int): Boolean = false
+
+    fun isThrowingStar(itemID: Int): Boolean = false
+
+    fun isBullet(itemID: Int): Boolean = false
+
+    fun isFamiliar(itemID: Int): Boolean = false
+
+    fun isIntensePowerCrystal(itemId: Int): Boolean = false
+
+    fun isRechargable(itemID: Int): Boolean = false
+
+    fun isPet(itemID: Int): Boolean = false
+
+    fun isCashEffect(itemID: Int): Boolean = false
+
+    fun isCube(id: Int): Boolean = false
+
+    fun isCirculatorItem(id: Int): Boolean = false
 }

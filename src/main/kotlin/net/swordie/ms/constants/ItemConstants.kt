@@ -2411,7 +2411,7 @@ object ItemConstants {
     @JvmStatic
     fun isStackable(item: Item): Boolean {
         val invType = item.getInvType()
-        return invType.isStackable(item.getItemId()) && !item.hasExpireDate()
+        return invType!!.isStackable(item.getItemId()) && !item.hasExpireDate()
     }
     @JvmStatic
     fun isJewel(itemId: Int): Boolean {
