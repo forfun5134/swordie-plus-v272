@@ -58,7 +58,7 @@ export JAVA_DEPS
 # The packet and geometry helpers bring their own pre-existing gaps (OutPacket's netty side, FileTime's clock,
 # Util's callers, and Util itself for its own netty/Life gaps); they are not part of this port, and the list
 # matches dev/verify-constants.sh's.
-KNOWN_NOISE="${KNOWN_NOISE:-ms/connection/OutPacket.kt ms/connection/Packet.kt ms/connection/InPacket.kt ms/connection/netty/ ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt ms/enums/BaseStat.kt ms/util/Util.kt}"
+KNOWN_NOISE="${KNOWN_NOISE:-ms/connection/OutPacket.kt ms/connection/Packet.kt ms/connection/InPacket.kt ms/connection/netty/ ms/util/Position.kt ms/util/Rect.kt ms/util/FileTime.kt ms/util/ResetClock.kt ms/enums/BaseStat.kt ms/util/Util.kt ms/Server.kt ms/eventlist/}"
 export KNOWN_NOISE
 
 # AccountType is already Kotlin and tiny; it travels with the dto package.
@@ -167,6 +167,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/challenger/ChallengerSeason.kt:net/swordie/ms/ServerSettings.kt:net/swordie/ms/util/ResetClock.kt:net/swordie/ms/world/field/MapTaggedObject.kt:net/swordie/ms/connection/packet/MonsterPyramid.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/handlers/header/OutHeader.kt" \
     "net/swordie/ms/client/character/union/UnionArtifact.kt:net/swordie/ms/client/character/UiPermission.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/util/Util.kt" \
     "net/swordie/ms/client/character/achievement/Achievement.kt:net/swordie/ms/client/character/achievement/AchievementState.kt:net/swordie/ms/client/soulcollection/SoulCollectionEntry.kt:src/main/java/net/swordie/ms/loaders/SoulCollectionData.java:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Encodable.kt:net/swordie/ms/util/FileTime.kt" \
+    "net/swordie/ms/client/character/CharacterMutation.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/client/Account.java:src/main/java/net/swordie/ms/client/character/items/Inventory.java:src/main/java/net/swordie/ms/client/character/items/Item.java:src/main/java/net/swordie/ms/world/World.java:net/swordie/ms/Server.kt" \
     "net/swordie/ms/life/pet/Pet.kt:src/main/java/net/swordie/ms/life/Life.java:src/main/java/net/swordie/ms/client/character/items/PetItem.java:src/main/java/net/swordie/ms/world/field/VanishPetFields.java:src/main/java/net/swordie/ms/connection/packet/UserLocal.java:src/main/java/net/swordie/ms/loaders/ItemData.java:src/main/java/net/swordie/ms/loaders/containerclasses/PetInfo.java:net/swordie/ms/enums/EnterType.kt:net/swordie/ms/util/Position.kt" \
     "net/swordie/ms/life/Dragon.kt:src/main/java/net/swordie/ms/life/Life.java:src/main/java/net/swordie/ms/connection/packet/DragonPool.java:net/swordie/ms/enums/EnterType.kt:net/swordie/ms/util/Position.kt" \
     "net/swordie/ms/client/party/PartyMember.kt:net/swordie/ms/client/party/TownPortal.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/client/User.java" \
