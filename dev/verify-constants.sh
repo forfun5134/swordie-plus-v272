@@ -16,7 +16,7 @@ src/main/kotlin/net/swordie/ms/loaders/DataTable.kt
 src/main/java/net/swordie/ms/loaders/FieldData.java
 src/main/java/net/swordie/ms/loaders/containerclasses/FieldInfo.java
 src/main/java/net/swordie/ms/client/character/skills/temp/CharacterTemporaryStat.java
-src/main/java/net/swordie/ms/client/character/skills/Option.java
+src/main/kotlin/net/swordie/ms/client/character/skills/Option.kt
 src/main/java/net/swordie/ms/client/character/skills/info/ToBaseStat.java
 src/main/kotlin/net/swordie/ms/world/field/Portal.kt
 src/main/kotlin/net/swordie/ms/world/field/PortalType.kt
