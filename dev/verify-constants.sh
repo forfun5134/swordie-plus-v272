@@ -156,7 +156,8 @@ src/main/java/net/swordie/ms/world/settings/WorldFeatureStore.java
 src/main/java/net/swordie/ms/world/field/Field.java
 src/main/java/net/swordie/ms/world/field/instance/Instance.java
 src/main/java/net/swordie/ms/client/character/union/UnionRaid.java
-src/main/java/net/swordie/orm/connection/HikariCPDataSource.java
+dev/stubs/HikariStubs.kt
+src/main/kotlin/net/swordie/orm/connection/HikariCPDataSource.kt
 src/main/java/net/swordie/ms/world/World.java
 src/main/java/net/swordie/ms/world/events/BurningEventService.java
 src/main/java/net/swordie/ms/client/character/quest/QuestManager.java
@@ -199,7 +200,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/skills/SkillStat.kt" \
     "net/swordie/ms/handlers/header/OutHeader.kt" \
     net/swordie/ms/loaders/containerclasses \
-    "net/swordie/ms/connection/Encodable.kt:net/swordie/ms/client/blacklist/BlackListEntry.kt:net/swordie/ms/client/blacklist/BlackListTabType.kt:net/swordie/ms/client/blacklist/BlackListResult.kt:net/swordie/ms/client/blacklist/BlackListRequest.kt:net/swordie/ms/client/dailies/AccountDailyEntries.kt:net/swordie/ms/client/dailies/ContentReset.kt:net/swordie/ms/life/drop/DropInfo.kt:net/swordie/ms/connection/db/TrackedObject.kt:net/swordie/ms/connection/db/Saveable.kt:net/swordie/ms/connection/db/UnitOfWork.kt:net/swordie/ms/connection/db/DatabaseException.kt:net/swordie/ms/enums/DailyEntry.kt:net/swordie/ms/constants/QuestConstants.kt:net/swordie/ms/util/Util.kt:dev/stubs/JpaStubs.kt:src/main/java/net/swordie/orm/connection/HikariCPDataSource.java" \
+    "net/swordie/ms/connection/Encodable.kt:net/swordie/ms/client/blacklist/BlackListEntry.kt:net/swordie/ms/client/blacklist/BlackListTabType.kt:net/swordie/ms/client/blacklist/BlackListResult.kt:net/swordie/ms/client/blacklist/BlackListRequest.kt:net/swordie/ms/client/dailies/AccountDailyEntries.kt:net/swordie/ms/client/dailies/ContentReset.kt:net/swordie/ms/life/drop/DropInfo.kt:net/swordie/ms/connection/db/TrackedObject.kt:net/swordie/ms/connection/db/Saveable.kt:net/swordie/ms/connection/db/UnitOfWork.kt:net/swordie/ms/connection/db/DatabaseException.kt:net/swordie/ms/enums/DailyEntry.kt:net/swordie/ms/constants/QuestConstants.kt:net/swordie/ms/util/Util.kt:dev/stubs/JpaStubs.kt:dev/stubs/HikariStubs.kt:net/swordie/orm/connection/HikariCPDataSource.kt:net/swordie/orm/migration/DatabaseSetup.kt:net/swordie/ms/EnvOverrides.kt:net/swordie/ms/ServerConstants.kt" \
     "net/swordie/ms/loaders/containerclasses/familiarcodex/BadgeInfo.kt:net/swordie/ms/loaders/containerclasses/familiarcodex/FamiliarInfo.kt" \
     "net/swordie/ms/loaders/containerclasses/MobSkillInfo.kt:net/swordie/ms/client/character/skills/AreaDotRect.kt:net/swordie/ms/client/character/skills/BypassCooldownCheckType.kt:net/swordie/ms/client/character/skills/SkillUseSource.kt:net/swordie/ms/client/character/skills/Core.kt:net/swordie/ms/client/character/skills/PsychicArea.kt:net/swordie/ms/life/npc/NpcScriptInfo.kt:net/swordie/ms/life/mob/skill/MobSkillStat.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt" \
     "net/swordie/ms/connection/db/converters/FileTimeConverter.kt" \
@@ -256,7 +257,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseWaveInfo.kt:net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseMobGenInfo.kt" \
     "net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionMob.kt:net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionSession.kt:src/main/kotlin/net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionGroup.kt" \
     "net/swordie/ms/client/character/emoticons/Emoticon.kt" \
-    "net/swordie/ms/client/character/keys/Keymapping.kt:net/swordie/ms/connection/db/TrackedObject.kt:net/swordie/ms/connection/db/Saveable.kt:net/swordie/ms/connection/db/UnitOfWork.kt:src/main/java/net/swordie/orm/connection/HikariCPDataSource.java" \
+    "net/swordie/ms/client/character/keys/Keymapping.kt:net/swordie/ms/connection/db/TrackedObject.kt:net/swordie/ms/connection/db/Saveable.kt:net/swordie/ms/connection/db/UnitOfWork.kt:net/swordie/orm/connection/HikariCPDataSource.kt:net/swordie/orm/migration/DatabaseSetup.kt:net/swordie/ms/EnvOverrides.kt:net/swordie/ms/ServerConstants.kt" \
     "net/swordie/ms/life/android/AndroidEmote.kt:net/swordie/ms/enums/AndroidEmoteType.kt" \
     "net/swordie/ms/loaders/containerclasses/achievement/AchievementInfo.kt" \
     "net/swordie/ms/client/character/items/MemorialFlameInfo.kt:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/java/net/swordie/ms/client/character/items/Item.java:net/swordie/ms/connection/Encodable.kt" \
