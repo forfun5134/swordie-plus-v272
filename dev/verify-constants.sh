@@ -283,7 +283,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/world/events/SettingChange.kt:net/swordie/ms/world/events/RunOverrideStore.kt" \
     "net/swordie/ms/loaders/FinalAttackData.kt:src/main/kotlin/net/swordie/ms/loaders/DataTable.kt" \
     "net/swordie/ms/world/field/instance/instancehelper/quests/ProtectSurlInstanceHelper.kt:net/swordie/ms/world/field/instance/instancehelper/quests/PygmyGrassInstanceHelper.kt:src/main/java/net/swordie/ms/world/field/instance/instancehelper/quests/HoldFieldInstanceHelper.java:src/main/java/net/swordie/ms/world/field/instance/instancehelper/InstanceHelper.java:src/main/java/net/swordie/ms/world/field/instance/instancehelper/InstanceEvents.java" \
-    "net/swordie/ms/client/character/skills/temp/TwoStateTemporaryStat.kt:src/main/java/net/swordie/ms/client/character/skills/temp/TemporaryStatBase.java" \
+    "net/swordie/ms/client/character/skills/temp/TwoStateTemporaryStat.kt:src/main/kotlin/net/swordie/ms/client/character/skills/temp/TemporaryStatBase.kt" \
     "net/swordie/ms/client/character/commands/PlayerCommand.kt:src/main/java/net/swordie/ms/client/character/commands/ICommand.java" \
     "net/swordie/ms/client/character/EventGifts.kt:net/swordie/ms/enums/FirstEnterRewardType.kt:src/main/java/net/swordie/ms/client/character/FirstEnterReward.java:src/main/java/net/swordie/ms/client/character/Char.java" \
     "net/swordie/ms/client/character/skills/atom/forceatom/GuideForceAtomInfo.kt:net/swordie/ms/client/character/skills/atom/forceatom/ForceAtomCollisionInfo.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
