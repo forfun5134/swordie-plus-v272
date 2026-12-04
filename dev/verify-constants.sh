@@ -257,7 +257,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/quest/QuestRecordOrder.kt" \
     "net/swordie/orm/dao/BeautyAlbumDao.kt:net/swordie/ms/client/character/BeautyAlbum.kt:net/swordie/ms/connection/db/DatabaseManager.kt" \
     "net/swordie/orm/dao/MonsterBookInfoDao.kt:net/swordie/orm/dao/CharacterCardDao.kt:net/swordie/ms/client/character/cards/MonsterBookInfo.kt:net/swordie/ms/client/character/cards/CharacterCard.kt" \
-    "net/swordie/orm/migration/MigrationVersionDao.kt:src/main/java/net/swordie/orm/migration/MigrationVersion.java:src/main/java/net/swordie/orm/migration/MigrationManager.java" \
+    "net/swordie/orm/migration/MigrationVersionDao.kt:src/main/java/net/swordie/orm/migration/MigrationManager.java" \
     "net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseWaveInfo.kt:net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseMobGenInfo.kt" \
     "net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionMob.kt:net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionSession.kt:src/main/kotlin/net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionGroup.kt" \
     "net/swordie/ms/client/character/emoticons/Emoticon.kt" \
