@@ -58,6 +58,9 @@ src/main/kotlin/net/swordie/ms/connection/packet/ActorNote.kt
 src/main/java/net/swordie/ms/connection/packet/WvsContext.java
 src/main/kotlin/net/swordie/ms/connection/packet/model/MessagePacket.kt
 src/main/kotlin/net/swordie/ms/client/character/damage/InspectConstants.kt
+src/main/kotlin/net/swordie/ms/client/character/avatar/WeaponMotion.kt
+src/main/java/net/swordie/ms/client/character/avatar/AvatarData.java
+src/main/java/net/swordie/ms/client/character/avatar/AvatarLook.java
 src/main/kotlin/net/swordie/ms/connection/OutPacket.kt
 src/main/kotlin/net/swordie/ms/enums/ChatType.kt
 src/main/kotlin/net/swordie/ms/enums/MessageType.kt
