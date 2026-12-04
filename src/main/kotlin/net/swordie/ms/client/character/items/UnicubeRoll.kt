@@ -1,4 +1,4 @@
-package net.swordie.ms.client.character.items;
+package net.swordie.ms.client.character.items
 
 /**
  * A Unicube line the player hasn't kept or reverted yet. The new line is already on the item; a revert puts the old
@@ -10,5 +10,5 @@ package net.swordie.ms.client.character.items;
  * @param old    the line's option before the roll
  * @param rolled the option the roll put there
  */
-public record UnicubeRoll(Equip equip, boolean bonus, int line, int old, int rolled) {
-}
+@JvmRecord
+data class UnicubeRoll(val equip: Equip?, val bonus: Boolean, val line: Int, val old: Int, val rolled: Int)
