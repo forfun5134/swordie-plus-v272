@@ -168,7 +168,7 @@ src/main/java/net/swordie/ms/scripts/ScriptManager.java
 JAVA_DEPS="$JAVA_DEPS
 $(find src/main/java/net/swordie/ms/client/jobs -name '*.java' | sort)
 src/main/kotlin/net/swordie/ms/client/character/skills/Skill.kt
-src/main/java/net/swordie/ms/client/character/skills/info/SkillInfo.java
+src/main/kotlin/net/swordie/ms/client/character/skills/info/SkillInfo.kt
 src/main/kotlin/net/swordie/ms/client/character/skills/info/SecondAtomInfo.kt
 src/main/java/net/swordie/ms/client/character/runestones/RuneStone.java
 src/main/java/net/swordie/ms/life/Summon.java
