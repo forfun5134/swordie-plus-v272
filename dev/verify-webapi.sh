@@ -157,6 +157,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/enums/FlameStat.kt" \
     "net/swordie/ms/enums/BaseStat.kt" \
     "net/swordie/ms/handlers/user/JupiterThunderRemoveRequest.kt:net/swordie/ms/handlers/user/JupiterThunderUpdateRequest.kt:net/swordie/ms/client/character/skills/jupiterthunder/JupiterThunderUpdateInfo.kt:net/swordie/ms/connection/InPacket.kt:net/swordie/ms/connection/Encodable.kt:net/swordie/ms/connection/Packet.kt:net/swordie/ms/connection/OutPacket.kt" \
+    "net/swordie/ms/connection/packet/field/PapulatusFieldPacket.kt:net/swordie/ms/life/mob/boss/papulatus:src/main/java/net/swordie/ms/life/mob/boss/papulatus/PapulatusClock.java:src/main/java/net/swordie/ms/life/mob/boss/papulatus/PapulatusFieldObject.java:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Encodable.kt:net/swordie/ms/handlers/header/OutHeader.kt" \
     "net/swordie/orm/loader/EntityField.kt:net/swordie/orm/loader/EntityHolder.kt:net/swordie/orm/loader/Loader.kt" \
     "net/swordie/webapi/routes/UpdateCheckRoute.kt:src/main/java/net/swordie/webapi/routes/BaseResource.java:src/main/java/net/swordie/ms/world/SourceUpdate.java" \
     "net/swordie/ms/handlers/Handler.kt:src/main/java/net/swordie/ms/handlers/header/InHeader.java" \
