@@ -30,4 +30,11 @@ object Util {
 
     /** A random number from [startIn] up to (not including) [endIn]; the bounds are swapped if reversed. */
     fun getRandom(startIn: Int, endIn: Int): Int = 0
+
+    /** A random number from 0 up to and including [inclBound]. */
+    fun getRandom(inclBound: Int): Int = 0
+
+    fun succeedProp(chance: Int, max: Int): Boolean = false
+
+    fun succeedProp(chance: Int): Boolean = false
 }
