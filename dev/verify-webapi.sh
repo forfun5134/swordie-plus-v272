@@ -149,7 +149,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/enums/ItemGrade.kt" \
     "net/swordie/ms/enums/FlameStat.kt" \
     "net/swordie/ms/enums/BaseStat.kt" \
-    "net/swordie/ms/world/settings/UserPresetStore.kt:net/swordie/ms/world/WorldType.kt:src/main/java/net/swordie/ms/world/WorldConfig.java:net/swordie/ms/ServerConstants.kt:net/swordie/ms/ServerSettings.kt:net/swordie/ms/EnvOverrides.kt" \
+    "net/swordie/ms/world/settings/UserPresetStore.kt:net/swordie/ms/world/WorldType.kt:net/swordie/ms/world/WorldConfig.kt:net/swordie/ms/enums/WorldId.kt:src/main/java/net/swordie/ms/world/World.java:net/swordie/ms/ServerConstants.kt:net/swordie/ms/ServerSettings.kt:net/swordie/ms/EnvOverrides.kt" \
     "net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/util/ResetClock.kt" \
     "net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt:net/swordie/ms/connection/packet/ActorNote.kt:net/swordie/ms/connection/packet/ActorOwner.kt" \
     moe \
