@@ -238,6 +238,9 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/loaders/RewardDisplayData.kt:net/swordie/ms/util/container" \
     "net/swordie/ms/client/guild/result/GuildType.kt" \
     "net/swordie/ms/life/movement/MovementBase.kt:src/main/java/net/swordie/ms/life/movement/Movement.java:src/main/java/net/swordie/ms/life/movement/MovementNormal.java" \
+    "net/swordie/ms/loaders/containerclasses/CustomChairInfo.kt:net/swordie/ms/client/character/chair/CustomChairType.kt" \
+    "net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseInfo.kt:net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseMobGenInfo.kt:net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseWaveInfo.kt" \
+    "net/swordie/ms/world/field/instance/instancehelper/boss/GuardianAngelSlimeData.kt:net/swordie/ms/util/Rect.kt" \
     "net/swordie/ms/handlers/user/MakingSkillItem.kt" \
     "net/swordie/orm/dao/ContentResetDao.kt:net/swordie/ms/client/dailies/ContentReset.kt:net/swordie/ms/enums/DailyEntry.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/util/ResetClock.kt" \
     "net/swordie/ms/client/AccountCash.kt:src/main/java/net/swordie/ms/client/Account.java:net/swordie/ms/constants/ServerFeatures.kt" \

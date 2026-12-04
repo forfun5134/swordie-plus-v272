@@ -41,6 +41,8 @@ src/main/java/net/swordie/ms/client/character/Char.java
 src/main/kotlin/net/swordie/ms/connection/netty/PacketMetrics.kt
 src/main/java/net/swordie/webapi/routes/BaseResource.java
 src/main/kotlin/net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionGroup.kt
+src/main/kotlin/net/swordie/ms/client/character/chair/CustomChairType.kt
+src/main/kotlin/net/swordie/ms/world/field/instance/instancehelper/boss/GuardianAngelSlimeData.kt
 "
 
 # Build the stand-in jar, redoing it whenever dev/stubs changes.
