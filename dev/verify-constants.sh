@@ -290,6 +290,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/life/drop/AllClassDrops.kt:net/swordie/ms/loaders/DataTable.kt:net/swordie/ms/ServerConstants.kt" \
     "net/swordie/ms/world/auction:src/main/kotlin/net/swordie/ms/client/character/items/Item.kt" \
     "net/swordie/ms/client/character/HeroicMonsterCollectionCatalog.kt:net/swordie/ms/client/character/HeroicMonsterblooms.kt:net/swordie/ms/loaders/DataTable.kt:net/swordie/ms/ServerConstants.kt" \
+    "net/swordie/ms/world/shop/RechargePrices.kt:net/swordie/ms/loaders/DataTable.kt:net/swordie/ms/ServerConstants.kt:net/swordie/ms/ServerSettings.kt:net/swordie/ms/EnvOverrides.kt" \
     "net/swordie/ms/life/drop/EquipCatalogDrops.kt:net/swordie/ms/life/drop/EquipDropCatalog.kt:net/swordie/ms/life/drop/DropInfo.kt:net/swordie/ms/loaders/DataTable.kt:net/swordie/ms/constants/FeatureValues.kt:net/swordie/ms/constants/ServerFeatures.kt:src/main/java/net/swordie/ms/client/character/items/EquipDropFilter.java:src/main/java/net/swordie/ms/client/character/Char.java" \
     "net/swordie/ms/world/field/bosses/gollux/FallingCatcher.kt:net/swordie/ms/util/Position.kt" \
     "net/swordie/ms/world/HeroicEconomy.kt:net/swordie/ms/world/WorldType.kt" \
