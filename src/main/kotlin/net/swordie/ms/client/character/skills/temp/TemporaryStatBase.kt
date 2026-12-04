@@ -13,6 +13,7 @@ open class TemporaryStatBase(dynamicTermSet: Boolean) {
 
     private var lastUpdated: FileTime
 
+    @JvmField
     protected var expireTerm: Int = 0
 
     private var dynamicTermSet: Boolean = dynamicTermSet
