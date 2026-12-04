@@ -18,7 +18,8 @@ src/main/java/net/swordie/ms/loaders/containerclasses/FieldInfo.java
 src/main/java/net/swordie/ms/client/character/skills/temp/CharacterTemporaryStat.java
 src/main/java/net/swordie/ms/client/character/skills/Option.java
 src/main/java/net/swordie/ms/client/character/skills/info/ToBaseStat.java
-src/main/java/net/swordie/ms/world/field/Portal.java
+src/main/kotlin/net/swordie/ms/world/field/Portal.kt
+src/main/kotlin/net/swordie/ms/world/field/PortalType.kt
 src/main/java/net/swordie/ms/client/character/home/Home.java
 src/main/java/net/swordie/ms/client/character/commerce/voyage/VoyageConstants.java
 src/main/java/net/swordie/ms/life/drop/Drop.java
@@ -320,5 +321,7 @@ exec sh dev/verify-compile.sh \
     net/swordie/ms/client/character/items \
     "net/swordie/ms/enums/ItemGrade.kt" \
     "net/swordie/ms/enums/FlameStat.kt" \
-    "net/swordie/ms/enums/BaseStat.kt"
+    "net/swordie/ms/enums/BaseStat.kt" \
+    "net/swordie/ms/world/field/fieldskill/FieldSkillInfo.kt:net/swordie/ms/util/Rect.kt:net/swordie/ms/util/Position.kt" \
+    "net/swordie/ms/world/field/Portal.kt:net/swordie/ms/world/field/PortalType.kt"
 
