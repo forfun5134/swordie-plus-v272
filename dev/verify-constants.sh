@@ -219,6 +219,9 @@ exec sh dev/verify-compile.sh \
     "net/swordie/orm/dao/MonsterCollectionMobsDao.kt:net/swordie/ms/loaders/containerclasses/MonsterCollectionMobInfo.kt" \
     "net/swordie/orm/loader/Loader.kt:src/main/java/net/swordie/orm/loader/EntityHolder.java:net/swordie/orm/exception/NoValidConstructorException.kt:net/swordie/orm/exception/UnmappedEntityException.kt" \
     "net/swordie/ms/loaders/ItemSearch.kt" \
+    "net/swordie/ms/world/events/RewardKey.kt:net/swordie/ms/world/events/Track.kt:net/swordie/ms/world/events/EventRunContract.kt" \
+    "net/swordie/ms/world/events/RunOverrideStore.kt" \
+    "net/swordie/orm/dao/NonCombatStatDayLimitDao.kt:net/swordie/ms/client/character/NonCombatStatDayLimit.kt" \
     "net/swordie/ms/handlers/user/MakingSkillItem.kt" \
     "net/swordie/orm/dao/ContentResetDao.kt:net/swordie/ms/client/dailies/ContentReset.kt:net/swordie/ms/enums/DailyEntry.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/util/ResetClock.kt" \
     "net/swordie/ms/client/AccountCash.kt:src/main/java/net/swordie/ms/client/Account.java:net/swordie/ms/constants/ServerFeatures.kt" \
@@ -259,7 +262,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/world/field/PortalType.kt" \
     "net/swordie/ms/world/registry/WorldRecord.kt:src/main/java/net/swordie/ms/world/WorldConfig.java:net/swordie/ms/world/WorldType.kt" \
     "net/swordie/ms/life/mob/boss/demian/sword/DemianFlyingSwordNodeType.kt:net/swordie/ms/life/mob/boss/demian/sword/DemianFlyingSwordType.kt:net/swordie/ms/life/mob/boss/demian/sword/DemianFlyingSwordPathIdx.kt:net/swordie/ms/life/mob/boss/demian/stigma/StigmaDeliveryType.kt" \
-    "net/swordie/ms/world/events/SettingChange.kt:src/main/java/net/swordie/ms/world/events/RunOverrideStore.java" \
+    "net/swordie/ms/world/events/SettingChange.kt:net/swordie/ms/world/events/RunOverrideStore.kt" \
     "net/swordie/ms/loaders/FinalAttackData.kt:src/main/java/net/swordie/ms/loaders/DataTable.java" \
     "net/swordie/orm/dao/IntegerDao.kt:net/swordie/orm/dao/IntegerColumnDao.kt:net/swordie/orm/dao/SworDao.kt" \
     "net/swordie/ms/world/field/instance/instancehelper/quests/ProtectSurlInstanceHelper.kt:net/swordie/ms/world/field/instance/instancehelper/quests/PygmyGrassInstanceHelper.kt:src/main/java/net/swordie/ms/world/field/instance/instancehelper/quests/HoldFieldInstanceHelper.java:src/main/java/net/swordie/ms/world/field/instance/instancehelper/InstanceHelper.java:src/main/java/net/swordie/ms/world/field/instance/instancehelper/InstanceEvents.java" \
