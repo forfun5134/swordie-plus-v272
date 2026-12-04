@@ -216,6 +216,12 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/social/miniroom/MiniRoomType.kt:net/swordie/ms/client/social/miniroom/gameroom/GameKindType.kt:net/swordie/ms/client/soulcollection/BossSoulType.kt:net/swordie/ms/client/trunk/TrunkType.kt:net/swordie/ms/client/ResetType.kt" \
     "net/swordie/ms/client/character/achievement/AchievementState.kt:net/swordie/ms/client/character/achievement/AchievementMedalState.kt:net/swordie/ms/client/character/achievement/AchievementManager.kt:net/swordie/ms/client/minigames/monsterpyramid/MonsterPyramid.kt:net/swordie/ms/client/surprisemission/SurpriseMissionRewards.kt:net/swordie/ms/client/quicktimeevent/ArrowInput.kt:net/swordie/ms/client/character/quest/progress/QuestValueRequirement.kt:net/swordie/ms/loaders/DatSerializable.kt" \
     "net/swordie/ms/connection/packet/potential/PotentialRpcResultType.kt:net/swordie/ms/world/mesomarket/MesoMarketStatus.kt:net/swordie/ms/world/mesomarket/MesoMarketView.kt:net/swordie/ms/life/mob/boss/will/NarrowWebType.kt:net/swordie/ms/world/field/fieldeffect/IllustrationLayer.kt:net/swordie/ms/world/WorldType.kt" \
+    "net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/SecondAtomStateModule.kt:net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/SecondAtomStateType.kt:src/main/java/net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/{ISecondAtomState,SecondAtomChaseUser}.java" \
+    "net/swordie/ms/life/android/AndroidEmote.kt:net/swordie/ms/enums/AndroidEmoteType.kt" \
+    "net/swordie/ms/loaders/containerclasses/achievement/AchievementInfo.kt" \
+    "net/swordie/ms/client/character/items/MemorialFlameInfo.kt:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/java/net/swordie/ms/client/character/items/Item.java:net/swordie/ms/connection/Encodable.kt" \
+    "net/swordie/ms/client/character/BurnType.kt:net/swordie/ms/constants/ServerFeatures.kt" \
+    "net/swordie/ms/world/field/bosses/gollux/FallingCatcher.kt:net/swordie/ms/util/Position.kt" \
     "net/swordie/orm/dao/StringColumnDao.kt:net/swordie/orm/dao/SworDao.kt" \
     "net/swordie/orm/dao/CharacterBossClearDao.kt" \
     "net/swordie/orm/dao/WorldMapTravelDao.kt" \
