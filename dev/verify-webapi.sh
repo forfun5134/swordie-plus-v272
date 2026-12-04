@@ -160,6 +160,8 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/connection/packet/GiantBossFieldPacket.kt:net/swordie/ms/world/field/bosses/gollux/GolluxMiniMapFieldClearType.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/handlers/header/OutHeader.kt" \
     "net/swordie/ms/handlers/user/BeautyAlbumRequest.kt:net/swordie/ms/handlers/user/GuideForceAtomRequest.kt:net/swordie/ms/connection/packet/beauty/BeautyAlbumMessage.kt:net/swordie/ms/client/character/skills/atom/forceatom/GuideForceAtomInfo.kt:net/swordie/ms/enums/GuideForceAtomType.kt:net/swordie/ms/connection/InPacket.kt:net/swordie/ms/util/Rect.kt:net/swordie/ms/util/Position.kt" \
     "net/swordie/ms/client/AccountBossCooldown.kt:net/swordie/ms/client/character/achievement:net/swordie/orm/migration/MigrationVersion.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/enums/BossCooldown.kt" \
+    "net/swordie/ms/client/character/runestones/RuneStoneArrows.kt:net/swordie/ms/world/field/obstacleatom:src/main/java/net/swordie/ms/world/field/obstacleatom/ObstacleAtomInfo.java:net/swordie/ms/world/field/Foothold.kt:net/swordie/ms/enums/ObstacleAtomEnum.kt:net/swordie/ms/util/Util.kt" \
+    "net/swordie/ms/world/field/instance/instancehelper/quanah/BattlesimBar.kt:src/main/java/net/swordie/ms/connection/packet/BattlesimPacket.java" \
     "net/swordie/orm/loader/EntityField.kt:net/swordie/orm/loader/EntityHolder.kt:net/swordie/orm/loader/Loader.kt" \
     "net/swordie/webapi/routes/UpdateCheckRoute.kt:src/main/java/net/swordie/webapi/routes/BaseResource.java:src/main/java/net/swordie/ms/world/SourceUpdate.java" \
     "net/swordie/ms/handlers/Handler.kt:src/main/java/net/swordie/ms/handlers/header/InHeader.java" \
