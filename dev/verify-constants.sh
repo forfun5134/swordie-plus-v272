@@ -235,6 +235,9 @@ exec sh dev/verify-compile.sh \
     "net/swordie/orm/dao/RemovedNpcTemplateDao.kt:net/swordie/ms/life/npc/RemovedNpcTemplate.kt" \
     "net/swordie/orm/dao/PlacedNpcTemplateDao.kt:net/swordie/ms/life/npc/PlacedNpcTemplate.kt" \
     "net/swordie/ms/client/character/chair/CustomChairType.kt" \
+    "net/swordie/ms/loaders/RewardDisplayData.kt:net/swordie/ms/util/container" \
+    "net/swordie/ms/client/guild/result/GuildType.kt" \
+    "net/swordie/ms/life/movement/MovementBase.kt:src/main/java/net/swordie/ms/life/movement/Movement.java:src/main/java/net/swordie/ms/life/movement/MovementNormal.java" \
     "net/swordie/ms/handlers/user/MakingSkillItem.kt" \
     "net/swordie/orm/dao/ContentResetDao.kt:net/swordie/ms/client/dailies/ContentReset.kt:net/swordie/ms/enums/DailyEntry.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/util/ResetClock.kt" \
     "net/swordie/ms/client/AccountCash.kt:src/main/java/net/swordie/ms/client/Account.java:net/swordie/ms/constants/ServerFeatures.kt" \
