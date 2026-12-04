@@ -56,7 +56,16 @@ src/main/kotlin/net/swordie/ms/connection/Encodable.kt
 src/main/kotlin/net/swordie/ms/connection/ClientText.kt
 src/main/kotlin/net/swordie/ms/connection/packet/ActorNote.kt
 src/main/java/net/swordie/ms/connection/packet/WvsContext.java
-src/main/java/net/swordie/ms/connection/packet/model/MessagePacket.java
+src/main/kotlin/net/swordie/ms/connection/packet/model/MessagePacket.kt
+src/main/kotlin/net/swordie/ms/connection/OutPacket.kt
+src/main/kotlin/net/swordie/ms/enums/ChatType.kt
+src/main/kotlin/net/swordie/ms/enums/MessageType.kt
+src/main/kotlin/net/swordie/ms/enums/DropPickupMessageType.kt
+src/main/kotlin/net/swordie/ms/enums/QuestStatus.kt
+src/main/kotlin/net/swordie/ms/enums/StylishKillType.kt
+src/main/kotlin/net/swordie/ms/client/character/info/ExpIncreaseInfo.kt
+src/main/kotlin/net/swordie/ms/enums/ExpIncreaseInfoFlags.kt
+src/main/java/net/swordie/ms/client/character/quest/Quest.java
 src/main/java/net/swordie/ms/connection/packet/model/*.java
 src/main/java/net/swordie/ms/client/jobs/adventurer/warrior/Hero.java
 src/main/java/net/swordie/ms/client/jobs/adventurer/warrior/Paladin.java
