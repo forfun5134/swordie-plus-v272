@@ -238,7 +238,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/chair/CustomChairType.kt" \
     "net/swordie/ms/loaders/RewardDisplayData.kt:net/swordie/ms/util/container" \
     "net/swordie/ms/client/guild/result/GuildType.kt" \
-    "net/swordie/ms/life/movement/MovementBase.kt:src/main/java/net/swordie/ms/life/movement/Movement.java:src/main/java/net/swordie/ms/life/movement/MovementNormal.java" \
+    "net/swordie/ms/life/movement/MovementBase.kt:net/swordie/ms/life/movement/Movement.kt:net/swordie/ms/life/movement/MovementNormal.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/life/Life.java" \
     "net/swordie/ms/loaders/containerclasses/CustomChairInfo.kt:net/swordie/ms/client/character/chair/CustomChairType.kt" \
     "net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseInfo.kt:net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseMobGenInfo.kt:net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseWaveInfo.kt" \
     "net/swordie/ms/world/field/instance/instancehelper/boss/GuardianAngelSlimeData.kt:net/swordie/ms/util/Rect.kt" \
