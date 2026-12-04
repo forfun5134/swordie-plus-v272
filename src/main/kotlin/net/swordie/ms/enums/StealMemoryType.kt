@@ -14,5 +14,9 @@ enum class StealMemoryType(private val v: Byte) {
 
     fun getVal(): Byte = v
 
-    fun getByVal(`val`: Byte): StealMemoryType? = values().firstOrNull { it.getVal().toInt() == `val`.toInt() }
+    companion object {
+        @JvmStatic
+        fun getByVal(`val`: Byte): StealMemoryType? = values().firstOrNull { it.getVal().toInt() == `val`.toInt() }
+    }
+
 }

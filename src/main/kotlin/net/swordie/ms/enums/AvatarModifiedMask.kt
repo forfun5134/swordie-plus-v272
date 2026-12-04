@@ -12,5 +12,8 @@ enum class AvatarModifiedMask(private val v: Byte) {
 
     fun getVal(): Byte = v
 
-    fun getAvatarLookVal(): Byte = (AvatarLook.getVal() + SubAvatarLook.getVal()).toByte()
+    companion object {
+        @JvmStatic
+        fun getAvatarLookVal(): Byte = (AvatarLook.getVal() + SubAvatarLook.getVal()).toByte()
+    }
 }

@@ -11,5 +11,9 @@ enum class RemoveForceAtomType(private val v: Int) {
 
     fun getVal(): Int = v
 
-    fun getByVal(`val`: Int): RemoveForceAtomType? = values().firstOrNull { it.getVal().toInt() == `val` }
+    companion object {
+        @JvmStatic
+        fun getByVal(`val`: Int): RemoveForceAtomType? = values().firstOrNull { it.getVal().toInt() == `val` }
+    }
+
 }

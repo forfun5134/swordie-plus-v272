@@ -16,5 +16,9 @@ enum class ApiTokenResultType(private val v: Int) {
 
     fun getVal(): Int = v
 
-    fun getByVal(`val`: Int): ApiTokenResultType? = values().firstOrNull { it.getVal().toInt() == `val` }
+    companion object {
+        @JvmStatic
+        fun getByVal(`val`: Int): ApiTokenResultType? = values().firstOrNull { it.getVal().toInt() == `val` }
+    }
+
 }

@@ -36,10 +36,12 @@ object MapDynamicObjects {
         fun centerX(): Int = Math.floorDiv(x1 + x2, 2)
     }
 
+    @JvmStatic
     fun of(fieldId: Int): List<DynamicObject> =
         CACHE.computeIfAbsent(fieldId) { read(it) }!!
 
     /** The dynamic objects that carry a foothold piece of their own layer, with that foothold; read once per map. */
+    @JvmStatic
     fun platforms(fieldId: Int): List<Platform> =
         PLATFORMS.computeIfAbsent(fieldId) { readPlatforms(it) }!!
 

@@ -10,5 +10,9 @@ enum class InGameDirectionAsk(private val v: Int) {
 
     fun getVal(): Int = v
 
-    fun getByVal(`val`: Int): InGameDirectionAsk? = if (`val` >= 0 && `val` < values().size) values()[`val`] else null
+    companion object {
+        @JvmStatic
+        fun getByVal(`val`: Int): InGameDirectionAsk? = if (`val` >= 0 && `val` < values().size) values()[`val`] else null
+    }
+
 }

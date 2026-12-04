@@ -39,6 +39,7 @@ object RunOverrideStore {
 
     /** @return every run's overrides, by run id */
     @Throws(SQLException::class)
+    @JvmStatic
     fun readAll(con: Connection): Map<Long, List<Stored>> {
         val res = LinkedHashMap<Long, MutableList<Stored>>()
         con.prepareStatement(READ_ALL).use { ps ->
@@ -53,6 +54,7 @@ object RunOverrideStore {
     }
 
     @Throws(SQLException::class)
+    @JvmStatic
     fun read(con: Connection, runId: Long): List<Stored> {
         val res = ArrayList<Stored>()
         con.prepareStatement(READ_RUN).use { ps ->
@@ -68,6 +70,7 @@ object RunOverrideStore {
 
     /** Inserts the row, or replaces the value of the run's row with that scope and key. */
     @Throws(SQLException::class)
+    @JvmStatic
     fun put(con: Connection, runId: Long, scope: Scope, key: String?, value: String?, actor: String?,
             now: Instant) {
         con.prepareStatement(UPSERT).use { ps ->
@@ -83,6 +86,7 @@ object RunOverrideStore {
 
     /** @return whether the row existed */
     @Throws(SQLException::class)
+    @JvmStatic
     fun remove(con: Connection, runId: Long, scope: Scope, key: String?): Boolean {
         con.prepareStatement(
             "DELETE FROM " + TABLE +

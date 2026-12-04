@@ -13,5 +13,9 @@ enum class LinkedSkillInfoType(private val v: Int) {
 
     fun getVal(): Int = v
 
-    fun getByVal(`val`: Int): LinkedSkillInfoType? = values().firstOrNull { it.getVal().toInt() == `val` }
+    companion object {
+        @JvmStatic
+        fun getByVal(`val`: Int): LinkedSkillInfoType? = values().firstOrNull { it.getVal().toInt() == `val` }
+    }
+
 }
