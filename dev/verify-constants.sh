@@ -25,7 +25,7 @@ src/main/java/net/swordie/ms/life/drop/Drop.java
 src/main/java/net/swordie/ms/life/drop/DropInfo.java
 src/main/java/net/swordie/ms/life/mob/Mob.java
 src/main/java/net/swordie/ms/life/mob/ForcedMobStat.java
-src/main/java/net/swordie/ms/life/mob/MobAppearType.java
+src/main/kotlin/net/swordie/ms/life/mob/MobAppearType.kt
 src/main/java/net/swordie/ms/loaders/MobData.java
 src/main/java/net/swordie/ms/loaders/StringData.java
 src/main/java/net/swordie/ms/client/character/items/BodyPart.java
@@ -216,6 +216,16 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/social/miniroom/MiniRoomType.kt:net/swordie/ms/client/social/miniroom/gameroom/GameKindType.kt:net/swordie/ms/client/soulcollection/BossSoulType.kt:net/swordie/ms/client/trunk/TrunkType.kt:net/swordie/ms/client/ResetType.kt" \
     "net/swordie/ms/client/character/achievement/AchievementState.kt:net/swordie/ms/client/character/achievement/AchievementMedalState.kt:net/swordie/ms/client/character/achievement/AchievementManager.kt:net/swordie/ms/client/minigames/monsterpyramid/MonsterPyramid.kt:net/swordie/ms/client/surprisemission/SurpriseMissionRewards.kt:net/swordie/ms/client/quicktimeevent/ArrowInput.kt:net/swordie/ms/client/character/quest/progress/QuestValueRequirement.kt:net/swordie/ms/loaders/DatSerializable.kt" \
     "net/swordie/ms/connection/packet/potential/PotentialRpcResultType.kt:net/swordie/ms/world/mesomarket/MesoMarketStatus.kt:net/swordie/ms/world/mesomarket/MesoMarketView.kt:net/swordie/ms/life/mob/boss/will/NarrowWebType.kt:net/swordie/ms/world/field/fieldeffect/IllustrationLayer.kt:net/swordie/ms/world/WorldType.kt" \
+    "net/swordie/ms/world/field/instance/instancehelper/quests/ProtectSurlInstanceHelper.kt:net/swordie/ms/world/field/instance/instancehelper/quests/PygmyGrassInstanceHelper.kt:src/main/java/net/swordie/ms/world/field/instance/instancehelper/quests/HoldFieldInstanceHelper.java:src/main/java/net/swordie/ms/world/field/instance/instancehelper/InstanceHelper.java:src/main/java/net/swordie/ms/world/field/instance/instancehelper/InstanceEvents.java" \
+    "net/swordie/ms/client/character/skills/temp/TwoStateTemporaryStat.kt:src/main/java/net/swordie/ms/client/character/skills/temp/TemporaryStatBase.java" \
+    "net/swordie/ms/client/character/commands/PlayerCommand.kt:src/main/java/net/swordie/ms/client/character/commands/ICommand.java" \
+    "net/swordie/ms/client/character/EventGifts.kt:net/swordie/ms/enums/FirstEnterRewardType.kt:src/main/java/net/swordie/ms/client/character/FirstEnterReward.java:src/main/java/net/swordie/ms/client/character/Char.java" \
+    "net/swordie/ms/client/character/skills/atom/forceatom/GuideForceAtomInfo.kt:net/swordie/ms/client/character/skills/atom/forceatom/ForceAtomCollisionInfo.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt" \
+    "net/swordie/ms/connection/packet/ActorNote.kt:net/swordie/ms/connection/packet/ActorOwner.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt:src/main/java/net/swordie/ms/client/character/Char.java" \
+    "net/swordie/orm/dao/IdManager.kt:net/swordie/orm/dao/SworDao.kt:net/swordie/orm/dao/Batchable.kt" \
+    "net/swordie/ms/client/character/items/UnicubeRoll.kt:net/swordie/ms/client/character/items/VioletCubeChoice.kt:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/java/net/swordie/ms/client/character/items/Item.java:net/swordie/ms/connection/Encodable.kt" \
+    "net/swordie/ms/world/mesomarket/MesoMarketType.kt:net/swordie/ms/loaders/containerclasses/achievement/AchievementMission.kt:net/swordie/ms/client/character/achievement/AchievementType.kt" \
+    "net/swordie/ms/client/character/commerce/voyage/VoyageFieldInfo.kt:net/swordie/ms/client/character/commerce/voyage/voyagefield/VoyageFieldType.kt:net/swordie/ms/life/mob/MobAppearType.kt:net/swordie/ms/client/friend/FriendFlag.kt" \
     "net/swordie/ms/connection/packet/BountyHuntPacket.kt:net/swordie/ms/connection/packet/ItemRentalPacket.kt:net/swordie/ms/connection/packet/LuxeSaunaPacket.kt:net/swordie/ms/connection/packet/GuardCastlePacket.kt:net/swordie/ms/connection/packet/NewPyramidPool.kt:net/swordie/ms/handlers/header/OutHeader.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt" \
     "net/swordie/ms/connection/packet/NpcNoticePacket.kt:net/swordie/ms/connection/packet/InGameDirectionMode.kt:net/swordie/ms/connection/packet/ClaimResult.kt:net/swordie/ms/connection/packet/MissionGuideRequest.kt:net/swordie/ms/connection/InPacket.kt:net/swordie/ms/handlers/header/OutHeader.kt" \
     "net/swordie/ms/connection/packet/RewardDisplayPacket.kt:net/swordie/ms/eventlist/RewardDisplay.kt:net/swordie/ms/handlers/header/OutHeader.kt" \

@@ -27,7 +27,7 @@ API_PACKAGES="${API_PACKAGES:-net/swordie/orm/exception net/swordie/orm/strategi
 JAVA_DEPS="${JAVA_DEPS:-}
 src/main/java/net/swordie/orm/dao/SworDaoFactory.java
 src/main/java/net/swordie/orm/dao/UserDao.java
-src/main/java/net/swordie/orm/dao/SworDao.java
+src/main/kotlin/net/swordie/orm/dao/SworDao.kt
 src/main/java/net/swordie/ms/client/User.java
 src/main/java/net/swordie/webapi/modules/UserModule.java
 src/main/java/net/swordie/ms/connection/ClientText.java
@@ -35,6 +35,9 @@ src/main/java/net/swordie/ms/connection/packet/ActorNote.java
 src/main/kotlin/net/swordie/ms/connection/api/ApiOutHeader.kt
 src/main/java/net/swordie/ms/loaders/DataTable.java
 src/main/kotlin/net/swordie/ms/client/partyquests/towerofoz/OzPillType.kt
+src/main/java/net/swordie/ms/client/character/items/Equip.java
+src/main/java/net/swordie/ms/client/character/items/Item.java
+src/main/java/net/swordie/ms/client/character/Char.java
 "
 
 # Build the stand-in jar, redoing it whenever dev/stubs changes.
@@ -133,6 +136,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/world/field/FieldInstanceType.kt" \
     "net/swordie/ms/world/field/MapDynamicObjects.kt" \
     net/swordie/ms/loaders/containerclasses \
+    "net/swordie/ms/client/character/achievement/AchievementType.kt" \
     net/swordie/ms/util/container/Tuple.kt \
     net/swordie/ms/connection/crypto \
     net/swordie/ms/client/character/hexa \
@@ -141,6 +145,6 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/enums/FlameStat.kt" \
     "net/swordie/ms/enums/BaseStat.kt" \
     "net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/util/ResetClock.kt" \
-    "net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt" \
+    "net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt:net/swordie/ms/connection/packet/ActorNote.kt:net/swordie/ms/connection/packet/ActorOwner.kt" \
     moe \
     $API_PACKAGES
