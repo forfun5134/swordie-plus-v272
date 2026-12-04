@@ -22,7 +22,7 @@ src/main/java/net/swordie/ms/world/field/Portal.java
 src/main/java/net/swordie/ms/client/character/home/Home.java
 src/main/java/net/swordie/ms/client/character/commerce/voyage/VoyageConstants.java
 src/main/java/net/swordie/ms/life/drop/Drop.java
-src/main/java/net/swordie/ms/life/drop/DropInfo.java
+src/main/kotlin/net/swordie/ms/life/drop/DropInfo.kt
 src/main/java/net/swordie/ms/life/mob/Mob.java
 src/main/java/net/swordie/ms/life/mob/ForcedMobStat.java
 src/main/kotlin/net/swordie/ms/life/mob/MobAppearType.kt
@@ -41,12 +41,12 @@ src/main/java/net/swordie/ms/world/field/fieldevents/timedfieldevents/elitechamp
 src/main/java/net/swordie/ms/world/field/fieldevents/timedfieldevents/TimedFieldEvent.java
 src/main/java/net/swordie/ms/world/field/fieldevents/FieldEvent.java
 src/main/java/net/swordie/ms/life/Life.java
-src/main/java/net/swordie/ms/life/MoveAbility.java
+src/main/kotlin/net/swordie/ms/enums/MoveAbility.kt
 src/main/java/net/swordie/ms/loaders/HexaCoreData.java
-src/main/java/net/swordie/ms/loaders/containerclasses/MonsterCollectionMobInfo.java
-src/main/java/net/swordie/ms/connection/Encodable.java
+src/main/kotlin/net/swordie/ms/loaders/containerclasses/MonsterCollectionMobInfo.kt
+src/main/kotlin/net/swordie/ms/connection/Encodable.kt
 src/main/java/net/swordie/ms/connection/ClientText.java
-src/main/java/net/swordie/ms/connection/packet/ActorNote.java
+src/main/kotlin/net/swordie/ms/connection/packet/ActorNote.kt
 src/main/java/net/swordie/ms/connection/packet/WvsContext.java
 src/main/java/net/swordie/ms/connection/packet/model/MessagePacket.java
 src/main/java/net/swordie/ms/connection/packet/model/*.java
@@ -116,7 +116,7 @@ src/main/java/net/swordie/ms/client/jobs/legend/Legend.java
 src/main/java/net/swordie/ms/client/jobs/resistance/demon/Demon.java
 src/main/java/net/swordie/ms/client/jobs/cygnus/Noblesse.java
 src/main/java/net/swordie/ms/client/jobs/resistance/Citizen.java
-src/main/java/net/swordie/ms/connection/packet/ActorOwner.java
+src/main/kotlin/net/swordie/ms/connection/packet/ActorOwner.kt
 src/main/java/net/swordie/ms/connection/packet/QuickMoveInfo.java
 src/main/java/net/swordie/ms/client/party/Party.java
 src/main/java/net/swordie/ms/client/party/PartyMember.java
@@ -127,7 +127,7 @@ src/main/java/net/swordie/ms/client/character/GoldenLeafModule.java
 src/main/java/net/swordie/ms/client/character/MaxSlotsModule.java
 src/main/java/net/swordie/ms/client/character/hexa/HexaEffects.java
 src/main/java/net/swordie/ms/client/character/items/Inventory.java
-src/main/java/net/swordie/ms/enums/WorldId.java
+src/main/kotlin/net/swordie/ms/enums/WorldId.kt
 src/main/java/net/swordie/ms/life/drop/CubeDrops.java
 src/main/java/net/swordie/ms/life/drop/EquipCatalogDrops.java
 src/main/java/net/swordie/ms/life/drop/HomeFurnishingDrops.java
@@ -137,14 +137,14 @@ src/main/java/net/swordie/ms/world/eventlist/RunEntries.java
 src/main/java/net/swordie/ms/world/field/Field.java
 src/main/java/net/swordie/ms/world/field/instance/Instance.java
 src/main/java/net/swordie/ms/world/settings/WorldFeatureService.java
-src/main/java/net/swordie/ms/ServerSettings.java
-src/main/java/net/swordie/ms/ServerConstants.java
+src/main/kotlin/net/swordie/ms/ServerSettings.kt
+src/main/kotlin/net/swordie/ms/ServerConstants.kt
 src/main/kotlin/net/swordie/ms/client/partyquests/towerofoz/OzPillType.kt
-src/main/java/net/swordie/ms/client/soulcollection/BossSoulType.java
+src/main/kotlin/net/swordie/ms/client/soulcollection/BossSoulType.kt
 src/main/java/net/swordie/ms/client/jobs/common/SoulSkillHandler.java
 src/main/java/net/swordie/ms/client/jobs/common/ICommonSkillHandler.java
 src/main/java/net/swordie/ms/loaders/SoulCollectionData.java
-src/main/java/net/swordie/ms/world/HeroicEconomy.java
+src/main/kotlin/net/swordie/ms/world/HeroicEconomy.kt
 src/main/kotlin/net/swordie/ms/world/WorldType.kt
 src/main/java/net/swordie/ms/client/character/ExceptionalEnchantModule.java
 src/main/java/net/swordie/ms/world/WorldConfig.java
@@ -154,19 +154,18 @@ src/main/java/net/swordie/ms/world/field/Field.java
 src/main/java/net/swordie/ms/world/field/instance/Instance.java
 src/main/java/net/swordie/ms/client/character/union/UnionRaid.java
 src/main/java/net/swordie/orm/connection/HikariCPDataSource.java
-src/main/java/net/swordie/orm/connection/*Helpers.java
 "
 # SkillConstants reaches into every job class and the skill data structures, so pull those in wholesale.
 JAVA_DEPS="$JAVA_DEPS
 $(find src/main/java/net/swordie/ms/client/jobs -name '*.java' | sort)
 src/main/java/net/swordie/ms/client/character/skills/Skill.java
 src/main/java/net/swordie/ms/client/character/skills/info/SkillInfo.java
-src/main/java/net/swordie/ms/client/character/skills/info/SecondAtomInfo.java
+src/main/kotlin/net/swordie/ms/client/character/skills/info/SecondAtomInfo.kt
 src/main/java/net/swordie/ms/client/character/runestones/RuneStone.java
 src/main/java/net/swordie/ms/life/Summon.java
 src/main/java/net/swordie/ms/loaders/SkillData.java
-src/main/java/net/swordie/ms/enums/BaseStat.java
-src/main/java/net/swordie/ms/enums/Stat.java
+src/main/kotlin/net/swordie/ms/enums/BaseStat.kt
+src/main/kotlin/net/swordie/ms/enums/Stat.kt
 dev/stubs/JpaStubs.kt
 "
 export JAVA_DEPS
@@ -192,7 +191,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/character/skills/SkillStat.kt" \
     "net/swordie/ms/handlers/header/OutHeader.kt" \
     net/swordie/ms/loaders/containerclasses \
-    "net/swordie/ms/connection/Encodable.kt:net/swordie/ms/client/blacklist/BlackListEntry.kt:net/swordie/ms/client/blacklist/BlackListTabType.kt:net/swordie/ms/client/blacklist/BlackListResult.kt:net/swordie/ms/client/blacklist/BlackListRequest.kt:net/swordie/ms/client/dailies/AccountDailyEntries.kt:net/swordie/ms/client/dailies/ContentReset.kt:net/swordie/ms/life/drop/DropInfo.kt:net/swordie/ms/connection/db/TrackedObject.kt:net/swordie/ms/connection/db/Saveable.kt:net/swordie/ms/connection/db/UnitOfWork.kt:net/swordie/ms/connection/db/DatabaseException.kt:net/swordie/ms/enums/DailyEntry.kt:net/swordie/ms/constants/QuestConstants.kt:net/swordie/ms/util/Util.kt:dev/stubs/JpaStubs.kt:src/main/java/net/swordie/orm/connection/HikariCPDataSource.java:src/main/java/net/swordie/orm/connection/ConnectionHelpers.java" \
+    "net/swordie/ms/connection/Encodable.kt:net/swordie/ms/client/blacklist/BlackListEntry.kt:net/swordie/ms/client/blacklist/BlackListTabType.kt:net/swordie/ms/client/blacklist/BlackListResult.kt:net/swordie/ms/client/blacklist/BlackListRequest.kt:net/swordie/ms/client/dailies/AccountDailyEntries.kt:net/swordie/ms/client/dailies/ContentReset.kt:net/swordie/ms/life/drop/DropInfo.kt:net/swordie/ms/connection/db/TrackedObject.kt:net/swordie/ms/connection/db/Saveable.kt:net/swordie/ms/connection/db/UnitOfWork.kt:net/swordie/ms/connection/db/DatabaseException.kt:net/swordie/ms/enums/DailyEntry.kt:net/swordie/ms/constants/QuestConstants.kt:net/swordie/ms/util/Util.kt:dev/stubs/JpaStubs.kt:src/main/java/net/swordie/orm/connection/HikariCPDataSource.java" \
     "net/swordie/ms/loaders/containerclasses/familiarcodex/BadgeInfo.kt:net/swordie/ms/loaders/containerclasses/familiarcodex/FamiliarInfo.kt" \
     "net/swordie/ms/loaders/containerclasses/MobSkillInfo.kt:net/swordie/ms/client/character/skills/AreaDotRect.kt:net/swordie/ms/client/character/skills/BypassCooldownCheckType.kt:net/swordie/ms/client/character/skills/SkillUseSource.kt:net/swordie/ms/client/character/skills/Core.kt:net/swordie/ms/client/character/skills/PsychicArea.kt:net/swordie/ms/life/npc/NpcScriptInfo.kt:net/swordie/ms/life/mob/skill/MobSkillStat.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt" \
     "net/swordie/ms/connection/db/converters/FileTimeConverter.kt" \
@@ -216,7 +215,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/social/miniroom/MiniRoomType.kt:net/swordie/ms/client/social/miniroom/gameroom/GameKindType.kt:net/swordie/ms/client/soulcollection/BossSoulType.kt:net/swordie/ms/client/trunk/TrunkType.kt:net/swordie/ms/client/ResetType.kt" \
     "net/swordie/ms/client/character/achievement/AchievementState.kt:net/swordie/ms/client/character/achievement/AchievementMedalState.kt:net/swordie/ms/client/character/achievement/AchievementManager.kt:net/swordie/ms/client/minigames/monsterpyramid/MonsterPyramid.kt:net/swordie/ms/client/surprisemission/SurpriseMissionRewards.kt:net/swordie/ms/client/quicktimeevent/ArrowInput.kt:net/swordie/ms/client/character/quest/progress/QuestValueRequirement.kt:net/swordie/ms/loaders/DatSerializable.kt" \
     "net/swordie/ms/connection/packet/potential/PotentialRpcResultType.kt:net/swordie/ms/world/mesomarket/MesoMarketStatus.kt:net/swordie/ms/world/mesomarket/MesoMarketView.kt:net/swordie/ms/life/mob/boss/will/NarrowWebType.kt:net/swordie/ms/world/field/fieldeffect/IllustrationLayer.kt:net/swordie/ms/world/WorldType.kt" \
-    "net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/SecondAtomStateModule.kt:net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/SecondAtomStateType.kt:src/main/java/net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/{ISecondAtomState,SecondAtomChaseUser}.java" \
+    "net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/SecondAtomStateModule.kt:net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/SecondAtomStateType.kt:src/main/java/net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/ISecondAtomState.java:src/main/java/net/swordie/ms/client/character/skills/atom/secondatom/secondatomstate/SecondAtomChaseUser.java" \
     "net/swordie/ms/life/android/AndroidEmote.kt:net/swordie/ms/enums/AndroidEmoteType.kt" \
     "net/swordie/ms/loaders/containerclasses/achievement/AchievementInfo.kt" \
     "net/swordie/ms/client/character/items/MemorialFlameInfo.kt:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/java/net/swordie/ms/client/character/items/Item.java:net/swordie/ms/connection/Encodable.kt" \

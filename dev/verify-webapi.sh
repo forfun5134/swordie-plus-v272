@@ -31,13 +31,15 @@ src/main/kotlin/net/swordie/orm/dao/SworDao.kt
 src/main/java/net/swordie/ms/client/User.java
 src/main/java/net/swordie/webapi/modules/UserModule.java
 src/main/java/net/swordie/ms/connection/ClientText.java
-src/main/java/net/swordie/ms/connection/packet/ActorNote.java
+src/main/kotlin/net/swordie/ms/connection/packet/ActorNote.kt
 src/main/kotlin/net/swordie/ms/connection/api/ApiOutHeader.kt
 src/main/java/net/swordie/ms/loaders/DataTable.java
 src/main/kotlin/net/swordie/ms/client/partyquests/towerofoz/OzPillType.kt
 src/main/java/net/swordie/ms/client/character/items/Equip.java
 src/main/java/net/swordie/ms/client/character/items/Item.java
 src/main/java/net/swordie/ms/client/character/Char.java
+src/main/kotlin/net/swordie/ms/connection/netty/PacketMetrics.kt
+src/main/java/net/swordie/webapi/routes/BaseResource.java
 "
 
 # Build the stand-in jar, redoing it whenever dev/stubs changes.

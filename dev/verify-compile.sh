@@ -41,7 +41,14 @@ cd "$(dirname "$0")/.."
 CP=$(find "$JARS" -name '*.jar' | tr '\n' ':')
 
 SOURCES=""
+# A dependency that no longer exists is not a compile error: kotlinc only warns that the source root is missing and
+# then compiles happily, so a stale JAVA_DEPS entry (a file that has since been ported to Kotlin, say) would make this
+# check pass without ever type-checking against it. Refuse the entry instead.
 for dep in ${JAVA_DEPS:-}; do
+    if [ ! -e "$dep" ]; then
+        echo "error: JAVA_DEPS names $dep, which does not exist (ported to Kotlin? point at the .kt)" >&2
+        exit 1
+    fi
     SOURCES="$SOURCES $dep"
 done
 for package in "$@"; do
@@ -58,8 +65,15 @@ for package in "$@"; do
             # side is a file or a directory and wins; only what it doesn't hold is taken as written.
             if [ -e "src/main/kotlin/$part" ]; then
                 SOURCES="$SOURCES src/main/kotlin/$part"
-            else
+            elif [ -e "$part" ]; then
                 SOURCES="$SOURCES $part"
+            else
+                # kotlinc only warns about a missing source root and then compiles the rest, so a stale entry here
+                # (a file since ported, a brace group the shell never expands) would be checked against nothing and
+                # the run would still say ok. Refuse it instead.
+                echo "error: $part is listed as a source but does not exist (ported to Kotlin? brace groups such as" \
+                     "{A,B}.java are not expanded here; list each file)" >&2
+                exit 1
             fi
         fi
     done
