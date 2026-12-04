@@ -230,6 +230,8 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionGroup.kt:net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionMob.kt:net/swordie/ms/util/container/Tuple.kt" \
     "net/swordie/ms/scripts/ScriptMemory.kt:net/swordie/ms/life/npc/NpcScriptInfo.kt:net/swordie/ms/life/npc/NpcMessageType.kt" \
     "net/swordie/ms/life/movement/MovePathAttribute.kt" \
+    "net/swordie/ms/loaders/WzValues.kt:net/swordie/ms/jwzlib" \
+    "net/swordie/ms/world/events/BurningEventRefusal.kt:net/swordie/ms/world/events/RunDraft.kt:net/swordie/ms/world/events/Track.kt:src/main/java/net/swordie/ms/world/events/RunRewards.java" \
     "net/swordie/ms/handlers/user/MakingSkillItem.kt" \
     "net/swordie/orm/dao/ContentResetDao.kt:net/swordie/ms/client/dailies/ContentReset.kt:net/swordie/ms/enums/DailyEntry.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/util/ResetClock.kt" \
     "net/swordie/ms/client/AccountCash.kt:src/main/java/net/swordie/ms/client/Account.java:net/swordie/ms/constants/ServerFeatures.kt" \
