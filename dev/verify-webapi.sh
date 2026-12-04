@@ -156,6 +156,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/enums/ItemGrade.kt" \
     "net/swordie/ms/enums/FlameStat.kt" \
     "net/swordie/ms/enums/BaseStat.kt" \
+    "net/swordie/webapi/routes/UpdateCheckRoute.kt:src/main/java/net/swordie/webapi/routes/BaseResource.java:src/main/java/net/swordie/ms/world/SourceUpdate.java" \
     "net/swordie/ms/handlers/Handler.kt:src/main/java/net/swordie/ms/handlers/header/InHeader.java" \
     "net/swordie/ms/connection/packet/PotentialRpc.kt:src/main/java/net/swordie/ms/connection/packet/potential/PotentialRpcResult.java:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt" \
     "net/swordie/ms/world/field/fieldskill:net/swordie/ms/life/mob/skill/FieldSkillID.kt:net/swordie/ms/connection/OutPacket.kt:net/swordie/ms/connection/Packet.kt:net/swordie/ms/util/Position.kt:net/swordie/ms/util/Rect.kt:net/swordie/ms/util/Util.kt" \
