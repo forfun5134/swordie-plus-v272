@@ -1,10 +1,11 @@
-package net.swordie.ms.life.movement;
+package net.swordie.ms.life.movement
 
 /**
-*@author Sjonnie
-*Created on 8/16/2018.
-*/
-public enum MovePathAttribute {
+ * @author Sjonnie
+ * Created on 8/16/2018.
+ */
+enum class MovePathAttribute(private val value: Int) {
+
     NORMAL(0),
     JUMP(1),
     IMPACT(2),
@@ -86,23 +87,16 @@ public enum MovePathAttribute {
     TELEPORT_KINESIS1(78),
     NIGHTLORD_SHADOWWEB(79),
     TELEPORT_ARAN1(80),
-    RW_EXPLOSION_CANNON(81),
-    ;
+    RW_EXPLOSION_CANNON(81);
 
-    private final int val;
+    fun getVal(): Int = value
 
-    MovePathAttribute(int val) {
-        this.val = val;
-    }
+    companion object {
 
-    public int getVal() {
-        return val;
-    }
+        private val BY_VAL: List<MovePathAttribute> = entries
 
-    public static MovePathAttribute getByVal(int val) {
-        if (val >= 0 && val < values().length) {
-            return values()[val];
-        }
-        return null;
+        @JvmStatic
+        fun getByVal(`val`: Int): MovePathAttribute? =
+            if (`val` >= 0 && `val` < BY_VAL.size) BY_VAL[`val`] else null
     }
 }
