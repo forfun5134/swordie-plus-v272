@@ -40,7 +40,7 @@ src/main/java/net/swordie/ms/client/character/items/Item.java
 src/main/java/net/swordie/ms/client/character/Char.java
 src/main/kotlin/net/swordie/ms/connection/netty/PacketMetrics.kt
 src/main/java/net/swordie/webapi/routes/BaseResource.java
-src/main/java/net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionGroup.java
+src/main/kotlin/net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionGroup.kt
 "
 
 # Build the stand-in jar, redoing it whenever dev/stubs changes.

@@ -14,7 +14,7 @@ class MobCollectionSession {
     var mobCollectionGroups: MutableMap<Int, MobCollectionGroup> = HashMap()
 
     fun addGroup(group: MobCollectionGroup) {
-        mobCollectionGroups[group.groupId] = group
+        mobCollectionGroups[group.getGroupId()] = group
     }
 
     fun gerGroup(group: Int): MobCollectionGroup? = mobCollectionGroups[group]

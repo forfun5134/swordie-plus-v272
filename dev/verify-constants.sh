@@ -225,6 +225,9 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/handlers/user/GameUserRpc.kt" \
     "net/swordie/ms/client/character/quest/requirement/QuestStartRequirementType.kt:net/swordie/ms/loaders/DatSerializable.kt" \
     "net/swordie/ms/world/settings/WorldInventory.kt:net/swordie/ms/world/registry/WorldRecord.kt:src/main/java/net/swordie/ms/world/WorldConfig.java:src/main/java/net/swordie/ms/world/registry/WorldRegistryStore.java" \
+    "net/swordie/ms/client/character/HeroicGiftTransaction.kt:src/main/java/net/swordie/ms/client/character/HeroicGiftClaims.java" \
+    "net/swordie/ms/life/mob/V271MobStat.kt:net/swordie/ms/life/mob/MobStat.kt" \
+    "net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionGroup.kt:net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionMob.kt:net/swordie/ms/util/container/Tuple.kt" \
     "net/swordie/ms/handlers/user/MakingSkillItem.kt" \
     "net/swordie/orm/dao/ContentResetDao.kt:net/swordie/ms/client/dailies/ContentReset.kt:net/swordie/ms/enums/DailyEntry.kt:net/swordie/ms/util/FileTime.kt:net/swordie/ms/util/ResetClock.kt" \
     "net/swordie/ms/client/AccountCash.kt:src/main/java/net/swordie/ms/client/Account.java:net/swordie/ms/constants/ServerFeatures.kt" \
@@ -234,7 +237,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/world/registry/WorldNames.kt:net/swordie/ms/world/registry/WorldRecord.kt:net/swordie/ms/enums/WorldId.kt:src/main/java/net/swordie/ms/world/WorldConfig.java" \
     "net/swordie/ms/world/events/EventSetting.kt:net/swordie/ms/world/events/Track.kt:net/swordie/ms/world/events/RunPhase.kt:net/swordie/ms/world/events/EventRunContract.kt" \
     "net/swordie/ms/client/character/skills/temp/DiceStat.kt:net/swordie/ms/enums/BaseStat.kt" \
-    "net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionRegion.kt:net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionSession.kt:net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionMob.kt:net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionClearQuest.kt:src/main/java/net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionGroup.java" \
+    "net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionRegion.kt:net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionSession.kt:net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionMob.kt:net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionClearQuest.kt:src/main/kotlin/net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionGroup.kt" \
     "net/swordie/ms/world/gach/GachaponInfo.kt" \
     "net/swordie/ms/client/character/damage/Rand32.kt" \
     "net/swordie/ms/client/character/quest/QuestRecordOrder.kt" \
@@ -242,7 +245,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/orm/dao/MonsterBookInfoDao.kt:net/swordie/orm/dao/CharacterCardDao.kt:net/swordie/ms/client/character/cards/MonsterBookInfo.kt:net/swordie/ms/client/character/cards/CharacterCard.kt" \
     "net/swordie/orm/migration/MigrationVersionDao.kt:src/main/java/net/swordie/orm/migration/MigrationVersion.java:src/main/java/net/swordie/orm/migration/MigrationManager.java" \
     "net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseWaveInfo.kt:net/swordie/ms/loaders/containerclasses/monsterdefense/MonsterDefenseMobGenInfo.kt" \
-    "net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionMob.kt:net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionSession.kt:src/main/java/net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionGroup.java" \
+    "net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionMob.kt:net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionSession.kt:src/main/kotlin/net/swordie/ms/loaders/containerclasses/mobcollection/MobCollectionGroup.kt" \
     "net/swordie/ms/client/character/emoticons/Emoticon.kt" \
     "net/swordie/ms/client/character/keys/Keymapping.kt:net/swordie/ms/connection/db/TrackedObject.kt:net/swordie/ms/connection/db/Saveable.kt:net/swordie/ms/connection/db/UnitOfWork.kt:src/main/java/net/swordie/orm/connection/HikariCPDataSource.java" \
     "net/swordie/ms/life/android/AndroidEmote.kt:net/swordie/ms/enums/AndroidEmoteType.kt" \
