@@ -120,7 +120,9 @@ src/main/java/net/swordie/ms/client/jobs/resistance/Citizen.java
 src/main/kotlin/net/swordie/ms/connection/packet/ActorOwner.kt
 src/main/java/net/swordie/ms/connection/packet/QuickMoveInfo.java
 src/main/java/net/swordie/ms/client/party/Party.java
-src/main/java/net/swordie/ms/client/party/PartyMember.java
+src/main/kotlin/net/swordie/ms/client/party/PartyMember.kt
+src/main/kotlin/net/swordie/ms/client/party/TownPortal.kt
+src/main/java/net/swordie/ms/client/User.java
 src/main/java/net/swordie/ms/client/Account.java
 src/main/java/net/swordie/ms/client/Client.java
 src/main/java/net/swordie/ms/client/character/BurningModule.java
