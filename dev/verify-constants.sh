@@ -311,6 +311,7 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/world/field/Portal.kt:net/swordie/ms/world/field/PortalType.kt" \
     "net/swordie/ms/scripts/ScriptInfo.kt:net/swordie/ms/scripts/ScriptType.kt:net/swordie/ms/enums/InGameDirectionAsk.kt:src/main/java/net/swordie/ms/life/mob/Mob.java" \
     "net/swordie/orm/strategies:net/swordie/orm/exception" \
+    "net/swordie/ms/world/HeroicRules.kt:net/swordie/ms/world/WorldType.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/client/character/items/Equip.java:src/main/java/net/swordie/ms/client/character/items/Item.java:src/main/java/net/swordie/ms/loaders/DataTable.java:src/main/java/net/swordie/ms/loaders/ItemData.java:src/main/java/net/swordie/ms/loaders/containerclasses/EquipItemInfo.java:net/swordie/ms/enums/InvType.kt" \
     "net/swordie/ms/util/container" \
     "net/swordie/ms/world/registry/WorldRegistryImport.kt:net/swordie/ms/world/registry/WorldRegistryStore.kt:net/swordie/ms/world/registry/WorldRecord.kt:net/swordie/ms/world/settings/WorldInventory.kt:net/swordie/ms/world/WorldConfig.kt:net/swordie/ms/world/WorldType.kt"
 
