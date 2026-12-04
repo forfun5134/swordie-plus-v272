@@ -216,6 +216,20 @@ exec sh dev/verify-compile.sh \
     "net/swordie/ms/client/social/miniroom/MiniRoomType.kt:net/swordie/ms/client/social/miniroom/gameroom/GameKindType.kt:net/swordie/ms/client/soulcollection/BossSoulType.kt:net/swordie/ms/client/trunk/TrunkType.kt:net/swordie/ms/client/ResetType.kt" \
     "net/swordie/ms/client/character/achievement/AchievementState.kt:net/swordie/ms/client/character/achievement/AchievementMedalState.kt:net/swordie/ms/client/character/achievement/AchievementManager.kt:net/swordie/ms/client/minigames/monsterpyramid/MonsterPyramid.kt:net/swordie/ms/client/surprisemission/SurpriseMissionRewards.kt:net/swordie/ms/client/quicktimeevent/ArrowInput.kt:net/swordie/ms/client/character/quest/progress/QuestValueRequirement.kt:net/swordie/ms/loaders/DatSerializable.kt" \
     "net/swordie/ms/connection/packet/potential/PotentialRpcResultType.kt:net/swordie/ms/world/mesomarket/MesoMarketStatus.kt:net/swordie/ms/world/mesomarket/MesoMarketView.kt:net/swordie/ms/life/mob/boss/will/NarrowWebType.kt:net/swordie/ms/world/field/fieldeffect/IllustrationLayer.kt:net/swordie/ms/world/WorldType.kt" \
+    "net/swordie/orm/dao/StringColumnDao.kt:net/swordie/orm/dao/SworDao.kt" \
+    "net/swordie/orm/dao/CharacterBossClearDao.kt" \
+    "net/swordie/orm/dao/WorldMapTravelDao.kt" \
+    "net/swordie/orm/dao/PowerCrystalSaleDao.kt" \
+    "net/swordie/orm/migration/MigrationResult.kt" \
+    "net/swordie/ms/world/HeroicEconomy.kt:net/swordie/ms/world/WorldType.kt" \
+    "net/swordie/ms/client/character/AccountLedger.kt:src/main/java/net/swordie/ms/client/character/SwordieCoinRewards.java" \
+    "net/swordie/ms/client/character/ContentAccess.kt:src/main/java/net/swordie/ms/client/character/Char.java:src/main/java/net/swordie/ms/client/character/BossPrereqModule.java:net/swordie/ms/enums/BossCooldown.kt:net/swordie/ms/ext/ServerHooks.kt" \
+    "net/swordie/ms/client/character/MonsterParkMedals.kt:src/main/java/net/swordie/ms/client/character/Char.java:net/swordie/ms/util/ResetClock.kt" \
+    "net/swordie/ms/client/character/emoticons/EmoticonType.kt" \
+    "net/swordie/ms/client/character/info/ZeroInfoFlag.kt" \
+    "net/swordie/ms/life/mob/boss/will/WillSkillType.kt" \
+    "net/swordie/ms/world/field/PortalType.kt" \
+    "net/swordie/ms/world/registry/WorldRecord.kt:src/main/java/net/swordie/ms/world/WorldConfig.java:net/swordie/ms/world/WorldType.kt" \
     "net/swordie/ms/life/mob/boss/demian/sword/DemianFlyingSwordNodeType.kt:net/swordie/ms/life/mob/boss/demian/sword/DemianFlyingSwordType.kt:net/swordie/ms/life/mob/boss/demian/sword/DemianFlyingSwordPathIdx.kt:net/swordie/ms/life/mob/boss/demian/stigma/StigmaDeliveryType.kt" \
     "net/swordie/ms/world/events/SettingChange.kt:src/main/java/net/swordie/ms/world/events/RunOverrideStore.java" \
     "net/swordie/ms/loaders/FinalAttackData.kt:src/main/java/net/swordie/ms/loaders/DataTable.java" \
