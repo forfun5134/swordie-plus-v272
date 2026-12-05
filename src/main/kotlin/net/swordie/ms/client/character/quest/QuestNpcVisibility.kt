@@ -1,0 +1,238 @@
+package net.swordie.ms.client.character.quest
+
+import net.swordie.ms.client.character.Char
+import net.swordie.ms.connection.packet.WvsContext
+import net.swordie.ms.connection.packet.model.MessagePacket
+import net.swordie.ms.enums.QuestStatus
+import net.swordie.ms.life.npc.Npc
+import net.swordie.ms.loaders.DataTable
+import net.swordie.ms.loaders.QuestData
+import net.swordie.ms.world.field.Field
+import java.util.function.Supplier
+
+/**
+ * Shows hidden story NPCs when the player's quests need them.
+ *
+ * Many quest NPCs are hidden in Npc.wz (info/hide) and only appear when a quest record key says so: e.g. Rasol in
+ * Subway Tunnel 4 (3004609) needs key "09" = "h1" on record 37600 (conditionN in Npc.wz). On live servers the quest
+ * scripts set those keys. When a player enters a map, or starts or finishes a quest, every such NPC in the map that
+ * ends one of the player's quests in progress, or starts a quest the player can take now, gets its "show" key set.
+ * A key is only changed while the NPC is hidden (unset or a hiding value), so a pose or state a script chose for a
+ * visible NPC is kept. NPCs that appear by quest state are handled by the client itself.
+ *
+ * Some story NPCs stand on the spot of a look-alike that is visible by default (Chouxian in Shangri-La): the look-alike
+ * has its own record key whose value hides it (Npc.wz conditionN with hide), and it gets that value while the story NPC
+ * is needed, so the player clicks the one with the quest. Once no quest needs the story NPC, the two swap back.
+ *
+ * Records that are real quests (e.g. Purrfect Rangers, whose NPCs key on their own quest) are left out: creating
+ * them would start the quest.
+ *
+ * The table (resources/data/quest-npc-visibility.tsv) was generated from Npc.wz and Quest.wz (v232, then v265:
+ * start quests redone without the retired ones, and the hidden NPCs of the v265 questlines added): Arcane River,
+ * Cernium, Hotel Arcus, Odium, Partem, Sellas, Elodin, Mushroom Shrine, Korean Folk Town, Detective Rave, Purrfect
+ * Rangers, ...
+ */
+object QuestNpcVisibility {
+
+    /** a record key that shows the NPC: show = the value that shows it, hide = the values that hide it (a,b) */
+    private data class KeyShow(val record: Int, val key: String, val show: String, val hide: String)
+
+    /** the look-alike's record key standing where the NPC shows: show = the value that shows it, hide = hides it */
+    private data class Cover(val record: Int, val key: String, val show: String, val hide: String)
+
+    /** the whole value of a record that isn't a quest (Mushroom Shrine, Korean Folk Town, Afterlands, ...) */
+    private data class ValueShow(val record: Int, val show: String, val hide: String)
+
+    /**
+     * Hidden quest NPC template id -> the quests (not auto-start) it hands out, its key or value record, and its own
+     * quest whose record key "hide" = "off" shows it (Purrfect Rangers).
+     */
+    private class Tables(
+        val startQuests: Map<Int, IntArray>,
+        val keyShow: Map<Int, KeyShow>,
+        val valueShow: Map<Int, ValueShow>,
+        val ownQuestShow: Map<Int, Int>,
+        val covers: Map<Int, Cover>,
+        val showRecords: Set<Int>,
+    )
+
+    /** quest-npc-visibility.tsv: kind (start/key/value/own/covers), npc, record, key, show, hide, quests */
+    private val TABLES: Supplier<Tables> = DataTable.cached("quest-npc-visibility") { t ->
+        val start = HashMap<Int, IntArray>()
+        val key = HashMap<Int, KeyShow>()
+        val value = HashMap<Int, ValueShow>()
+        val own = HashMap<Int, Int>()
+        val covers = HashMap<Int, Cover>()
+        for (r in t.rows()) {
+            val npc = r.i("npc")
+            when (r.str("kind").trim()) {
+                "start" -> start[npc] = r.ints("quests")
+                "key" -> key[npc] = KeyShow(r.i("record"), r.str("key"), r.str("show"), r.str("hide"))
+                "value" -> value[npc] = ValueShow(r.i("record"), r.str("show"), r.str("hide"))
+                "own" -> own[npc] = r.i("quests")
+                "covers" -> covers[npc] = Cover(r.i("record"), r.str("key"), r.str("show"), r.str("hide"))
+                else -> throw IllegalArgumentException(
+                    "quest-npc-visibility.tsv line " + r.line() + ": unknown kind " + r.str("kind"),
+                )
+            }
+        }
+        val records = HashSet<Int>()
+        key.values.forEach { records.add(it.record) }
+        value.values.forEach { records.add(it.record) }
+        covers.values.forEach { records.add(it.record) }
+        Tables(
+            java.util.Map.copyOf(start), java.util.Map.copyOf(key), java.util.Map.copyOf(value),
+            java.util.Map.copyOf(own), java.util.Map.copyOf(covers), java.util.Set.copyOf(records),
+        )
+    }
+
+    /** Whether a hidden NPC shows by this record (a key or the whole value), so the client needs it at login too. */
+    @JvmStatic
+    fun isShowRecord(recordId: Int): Boolean = TABLES.get().showRecords.contains(recordId)
+
+    /** Shows the hidden NPCs in the player's map that their quests need right now. */
+    @JvmStatic
+    fun refresh(chr: Char?) {
+        val field: Field = chr?.getField() ?: return
+        val qm: QuestManager = chr.getQuestManager() ?: return
+        val tables = TABLES.get()
+        var endNpcs: MutableSet<Int>? = null
+        for (npc: Npc in field.getNpcs()) {
+            val templateId = npc.getTemplateId()
+            val flag = tables.keyShow[templateId]
+            val valueFlag = tables.valueShow[templateId]
+            val ownQuest = tables.ownQuestShow[templateId]
+            if (flag == null && valueFlag == null && ownQuest == null) {
+                continue
+            }
+            if (endNpcs == null) {
+                endNpcs = HashSet()
+                for (quest in qm.getQuestsInProgress()) {
+                    val qi = QuestData.getQuestInfoById(quest.getQRKey())
+                    if (qi != null && qi.getEndNpc() != 0) {
+                        endNpcs.add(qi.getEndNpc())
+                    }
+                }
+            }
+            val cover = tables.covers[templateId]
+            if (!endNpcs.contains(templateId) && !canStartAQuest(qm, templateId)) {
+                if (cover != null && flag != null) {
+                    swapBack(chr, qm, flag, cover)
+                }
+                continue
+            }
+            if (flag != null) {
+                setShowFlag(chr, qm, flag.record, flag.key, flag.show, flag.hide)
+            }
+            if (cover != null) {
+                hideLookAlike(chr, qm, cover)
+            }
+            if (valueFlag != null) {
+                setShowValue(chr, qm, valueFlag.record, valueFlag.show, valueFlag.hide)
+            }
+            if (ownQuest != null) {
+                showWithOwnQuest(chr, qm, ownQuest)
+            }
+        }
+    }
+
+    /**
+     * Sets the quest record key that makes the client show a hidden NPC (what the live scripts do), unless the NPC
+     * is already shown in some state.
+     */
+    private fun setShowFlag(chr: Char, qm: QuestManager, recordId: Int, key: String, value: String, hideValues: String) {
+        var record = qm.getQuestById(recordId)
+        val current = record?.getProperty(key)
+        if (!current.isNullOrEmpty() && !(",$hideValues,").contains(",$current,")) {
+            return // already visible (this or another visible state)
+        }
+        if (record == null) {
+            record = QuestData.createQuestFromId(recordId)!!
+            qm.addCustomQuest(record)
+        }
+        record.setProperty(key, value)
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(record)))
+    }
+
+    /** Gives the look-alike's record key the value that hides it, unless it has it already. */
+    private fun hideLookAlike(chr: Char, qm: QuestManager, cover: Cover) {
+        var record = qm.getQuestById(cover.record)
+        if (record != null && cover.hide == record.getProperty(cover.key)) {
+            return
+        }
+        if (record == null) {
+            record = QuestData.createQuestFromId(cover.record)!!
+            qm.addCustomQuest(record)
+        }
+        record.setProperty(cover.key, cover.hide)
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(record)))
+    }
+
+    /** The story NPC no longer needed: it hides again and the look-alike it stood over shows again. */
+    private fun swapBack(chr: Char, qm: QuestManager, flag: KeyShow, cover: Cover) {
+        var changed = setIfIs(qm, flag.record, flag.key, flag.show, flag.hide.split(",")[0])
+        changed = setIfIs(qm, cover.record, cover.key, cover.hide, cover.show) || changed
+        if (changed) {
+            chr.write(WvsContext.message(MessagePacket.questRecordExMessage(qm.getQuestById(cover.record)!!)))
+            if (flag.record != cover.record) {
+                chr.write(WvsContext.message(MessagePacket.questRecordExMessage(qm.getQuestById(flag.record)!!)))
+            }
+        }
+    }
+
+    private fun setIfIs(qm: QuestManager, recordId: Int, key: String, from: String, to: String): Boolean {
+        val record = qm.getQuestById(recordId)
+        if (record == null || from != record.getProperty(key)) {
+            return false
+        }
+        record.setProperty(key, to)
+        return true
+    }
+
+    /**
+     * Sets the whole value of a (non-quest) record that makes the client show a hidden NPC, unless it's already shown.
+     */
+    private fun setShowValue(chr: Char, qm: QuestManager, recordId: Int, value: String, hideValues: String) {
+        var record = qm.getQuestById(recordId)
+        val current = record?.getCustomQrValue()
+        if (!current.isNullOrEmpty() && !(",$hideValues,").contains(",$current,")) {
+            return
+        }
+        if (record == null) {
+            record = QuestData.createQuestFromId(recordId)!!
+            qm.addCustomQuest(record)
+        }
+        record.setQrValue(value)
+        chr.write(WvsContext.message(MessagePacket.questRecordMessage(record)))
+        chr.write(WvsContext.message(MessagePacket.questRecordExMessage(record)))
+    }
+
+    /**
+     * Purrfect Rangers NPCs show when their own quest's record has hide=off. Never starts the quest: in progress, the
+     * key is saved on the quest; otherwise it's only sent to the client.
+     */
+    private fun showWithOwnQuest(chr: Char, qm: QuestManager, questId: Int) {
+        val quest: Quest? = qm.getQuestById(questId)
+        if (quest != null && quest.getStatus() == QuestStatus.Started) {
+            if ("off" != quest.getProperty("hide")) {
+                quest.setProperty("hide", "off")
+                chr.write(WvsContext.message(MessagePacket.questRecordExMessage(quest)))
+            }
+        } else if (quest == null) {
+            val view = Quest()
+            view.setQRKey(questId)
+            view.setQrValue("hide=off")
+            chr.write(WvsContext.message(MessagePacket.questRecordExMessage(view)))
+        }
+    }
+
+    private fun canStartAQuest(qm: QuestManager, npcTemplateId: Int): Boolean {
+        val quests: IntArray = TABLES.get().startQuests[npcTemplateId] ?: return false
+        for (questId in quests) {
+            if (!qm.hasQuestInProgress(questId) && !qm.hasQuestCompleted(questId) && qm.canStartQuestQuietly(questId)) {
+                return true
+            }
+        }
+        return false
+    }
+}
